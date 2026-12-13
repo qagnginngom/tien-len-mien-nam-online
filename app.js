@@ -12,6 +12,7 @@ import {
 } from './engine.js';
 import { OnlineSession, BotSession } from './network.js';
 import { sound } from './sound.js';
+import { PresenceReporter } from './presence.js';
 
 // DOM refs
 const el = {
@@ -99,6 +100,13 @@ const SORT_LABELS = {
   asc: '⇅ Xếp: 3 → 2'
 };
 
+// Live ephemeral presence (only connects when admin.html is open)
+const presence = new PresenceReporter();
+window.addEventListener('load', () => {
+  presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
+  presence.start();
+});
+
 // Restore saved nickname & check ?room=XXXX invite param
 (function initFromUrl() {
   const savedName = localStorage.getItem('tlmn_player_name');
@@ -165,6 +173,14 @@ function switchToLobby() {
   el.gameScreen.classList.remove('active');
   el.lobbyScreen.classList.add('active');
   setLobbyStatus('');
+  presence.update({
+    name: el.playerName.value.trim() || 'Khách',
+    status: 'Đang ở sảnh',
+    roomCode: '',
+    role: '',
+    round: 0,
+    scoreText: ''
+  });
 }
 
 function createSessionCallbacks() {
@@ -173,6 +189,12 @@ function createSessionCallbacks() {
       el.displayRoomCode.textContent = roomCode;
       el.waitingModal.classList.remove('hidden');
       setLobbyStatus('');
+      presence.update({
+        name: el.playerName.value.trim() || 'Chủ Phòng',
+        status: 'Đang chờ đối thủ',
+        roomCode,
+        role: 'Chủ phòng'
+      });
     },
     onConnected() {
       switchToGame();
@@ -211,12 +233,14 @@ el.btnJoinRoom.addEventListener('click', () => {
   }
   const name = getPlayerName('Người Chơi');
   setLobbyStatus(`Đang kết nối vào phòng ${code}...`);
+  presence.update({ name, status: 'Đang vào phòng', roomCode: code, role: 'Khách' });
   session = new OnlineSession(createSessionCallbacks());
   session.joinRoom(code, name);
 });
 
 el.btnPlayBot.addEventListener('click', () => {
   const name = getPlayerName('Nhà Cái');
+  presence.update({ name, status: 'Đang đấu với Bot', roomCode: 'BOT', role: 'Chơi đơn' });
   session = new BotSession(name, createSessionCallbacks());
   session.start();
 });
@@ -358,6 +382,17 @@ window.addEventListener('keydown', e => {
 // ==================== STATE RENDERING ====================
 function handleStateUpdate(state) {
   currentState = state;
+
+  // Update live ephemeral presence for Admin Monitor
+  const isBot = state.opponentName === 'Máy (Bot)';
+  presence.update({
+    name: state.myName,
+    status: isBot ? `Đấu với Bot (Ván ${state.round})` : `Đang đấu (Ván ${state.round})`,
+    roomCode: session?.roomCode || (isBot ? 'BOT' : ''),
+    role: state.role === 'host' ? 'Chủ phòng' : 'Khách',
+    round: state.round,
+    scoreText: `Tỉ số ${state.myScore}–${state.opponentScore} vs ${state.opponentName}`
+  });
 
   // Prune any selected cards no longer in hand
   const validIds = new Set(state.myHand.map(c => c.id));
