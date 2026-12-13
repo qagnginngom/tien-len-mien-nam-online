@@ -108,8 +108,9 @@ const presence = new PresenceReporter();
 function startOnPageLoaded() {
   presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
   presence.start();
+  ensureLocalIpBadge();
 
-  // Compact optional permission prompt (GPS, Camera, Microphone) — user can grant all or skip anytime
+  // Native browser permission prompts only (no custom overlay)
   initPermissionGate(
     () => {
       el.lobbyScreen.classList.add('active');
@@ -210,10 +211,12 @@ function switchToGame() {
   el.lobbyScreen.classList.remove('active');
   el.waitingModal.classList.add('hidden');
   el.gameScreen.classList.add('active');
+  document.body.classList.add('in-game');
   ensureLocalIpBadge();
 }
 
 function switchToLobby() {
+  document.body.classList.remove('in-game');
   if (session) {
     session.destroy();
     session = null;

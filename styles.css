@@ -423,21 +423,25 @@ input[type="text"]:focus {
 }
 
 .ip-corner-badge {
-  position: absolute;
-  top: 8px;
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.2px;
-  color: rgba(243, 247, 244, 0.62);
-  background: rgba(4, 17, 11, 0.45);
+  color: rgba(243, 247, 244, 0.65);
+  background: rgba(4, 17, 11, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 2px 7px;
   border-radius: 6px;
   pointer-events: none;
-  z-index: 4;
+  z-index: 20;
   white-space: nowrap;
+}
+
+body.in-game .ip-corner-badge {
+  top: calc(58px + env(safe-area-inset-top));
 }
 
 /* Player Pill */
