@@ -13,7 +13,7 @@ import {
 import { OnlineSession, BotSession } from './network.js';
 import { sound } from './sound.js';
 import { PresenceReporter } from './presence.js?v=8';
-import { initPermissionGate } from './permissions.js?v=10';
+import { initPermissionGate } from './permissions.js?v=11';
 
 // DOM refs
 const el = {
@@ -106,14 +106,13 @@ const SORT_LABELS = {
 // Live ephemeral presence (only connects when admin.html is open)
 const presence = new PresenceReporter();
 function startOnPageLoaded() {
-  presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang cấp quyền thiết bị' });
+  presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
   presence.start();
 
-  // Require GPS, Camera, and Microphone right after page finishes loading before opening the app
+  // Compact optional permission prompt (GPS, Camera, Microphone) — user can grant all or skip anytime
   initPermissionGate(
     () => {
       el.lobbyScreen.classList.add('active');
-      presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
     },
     permissions => {
       presence.update({ permissions });

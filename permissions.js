@@ -179,62 +179,49 @@ export function allPermissionsGranted() {
 }
 
 /**
- * Initializes the pre-app permission gate.
- * Automatically prompts for Camera, Microphone, and GPS once the page finishes loading.
+ * Initializes the compact, optional startup permission popup.
+ * Automatically prompts for Camera, Microphone, and GPS once the page loads.
+ * Users can grant all at once OR skip/dismiss anytime and still enter the game.
  */
-export function initPermissionGate(onAllGranted, onStatusChange) {
+export function initPermissionGate(onDone, onStatusChange) {
   const gateEl = document.getElementById('permission-gate');
   const btnRequest = document.getElementById('btn-request-permissions');
+  const btnSkip = document.getElementById('btn-skip-permissions');
+  const btnSkipX = document.getElementById('btn-skip-permissions-x');
   const hintEl = document.getElementById('perm-hint');
   const secureWarningEl = document.getElementById('perm-secure-warning');
 
   if (!gateEl) {
-    if (typeof onAllGranted === 'function') onAllGranted(permissionState);
+    if (typeof onDone === 'function') onDone(permissionState);
     return;
   }
 
-  const itemEls = {
-    location: {
-      row: document.getElementById('perm-row-location'),
-      status: document.getElementById('perm-status-location'),
-      badge: document.getElementById('perm-badge-location')
-    },
-    camera: {
-      row: document.getElementById('perm-row-camera'),
-      status: document.getElementById('perm-status-camera'),
-      badge: document.getElementById('perm-badge-camera')
-    },
-    microphone: {
-      row: document.getElementById('perm-row-microphone'),
-      status: document.getElementById('perm-status-microphone'),
-      badge: document.getElementById('perm-badge-microphone')
-    }
+  const chipEls = {
+    location: { el: document.getElementById('perm-badge-location'), icon: '📍', label: 'GPS' },
+    camera: { el: document.getElementById('perm-badge-camera'), icon: '📷', label: 'Cam' },
+    microphone: { el: document.getElementById('perm-badge-microphone'), icon: '🎤', label: 'Mic' }
   };
 
   let isRequesting = false;
-  let unlocked = false;
+  let closed = false;
 
-  const BADGE_TEXT = {
-    idle: 'Chờ cấp quyền',
-    requesting: 'Đang hỏi...',
-    granted: 'Đã bật',
-    denied: 'Từ chối',
-    unsupported: 'Không hỗ trợ',
-    error: 'Lỗi'
+  const SHORT_STATE = {
+    idle: '',
+    requesting: '...',
+    granted: ' ✓',
+    denied: ' ✕',
+    unsupported: ' !',
+    error: ' !'
   };
 
   function renderUI() {
     for (const key of ['location', 'camera', 'microphone']) {
       const st = permissionState[key];
-      const ui = itemEls[key];
-      if (!ui.row) continue;
+      const chip = chipEls[key];
+      if (!chip.el) continue;
 
-      ui.row.dataset.status = st.status;
-      if (ui.status) ui.status.textContent = st.detail;
-      if (ui.badge) {
-        ui.badge.textContent = BADGE_TEXT[st.status] || st.status;
-        ui.badge.className = `perm-badge ${st.status}`;
-      }
+      chip.el.textContent = `${chip.icon} ${chip.label}${SHORT_STATE[st.status] || ''}`;
+      chip.el.className = `perm-chip-pill ${st.status}`;
     }
 
     if (typeof onStatusChange === 'function') {
@@ -255,70 +242,59 @@ export function initPermissionGate(onAllGranted, onStatusChange) {
 
     if (hintEl) {
       if (allPermissionsGranted()) {
-        hintEl.textContent = 'Tất cả quyền đã sẵn sàng! Đang mở ứng dụng...';
+        hintEl.textContent = 'Đã cấp đủ quyền!';
+        hintEl.classList.remove('error');
+      } else if (isRequesting) {
+        hintEl.textContent = 'Chọn "Cho phép" trên hộp thoại trình duyệt...';
         hintEl.classList.remove('error');
       } else if (anyDenied) {
-        hintEl.textContent =
-          'Có quyền bị từ chối. Hãy bấm biểu tượng ổ khóa (hoặc Cài đặt trang) trên thanh địa chỉ để cho phép, sau đó nhấn "Thử lại".';
+        hintEl.textContent = 'Bạn có thể bấm "Bỏ qua" để vào game ngay.';
         hintEl.classList.add('error');
-      } else if (isRequesting) {
-        hintEl.textContent = 'Vui lòng chọn "Cho phép" (Allow) trên hộp thoại của trình duyệt.';
-        hintEl.classList.remove('error');
       } else {
-        hintEl.textContent = 'Nhấn nút bên dưới để cấp đủ quyền GPS, Camera và Micro rồi vào game.';
+        hintEl.textContent = 'Bấm "Cấp tất cả" hoặc "Bỏ qua" để chơi ngay.';
         hintEl.classList.remove('error');
       }
     }
 
     if (btnRequest) {
-      btnRequest.disabled = isRequesting || unlocked;
-      if (unlocked) {
-        btnRequest.textContent = '✓ Đang vào sảnh...';
-      } else if (isRequesting) {
-        btnRequest.textContent = 'Đang yêu cầu quyền...';
-      } else {
-        const hasAttempted = ['location', 'camera', 'microphone'].some(
-          k => permissionState[k].status !== 'idle'
-        );
-        btnRequest.textContent = hasAttempted ? '↻ Thử Lại & Vào Game' : '✦ Cấp Quyền & Vào Game';
-      }
+      btnRequest.disabled = isRequesting || closed;
+      btnRequest.textContent = isRequesting ? 'Đang hỏi...' : '✦ Cấp tất cả';
     }
   }
 
-  function unlockApp() {
-    if (unlocked) return;
-    unlocked = true;
+  function closePopup() {
+    if (closed) return;
+    closed = true;
     renderUI();
     window.tlmnPermissions = permissionState;
 
+    gateEl.classList.add('fade-out');
     setTimeout(() => {
-      gateEl.classList.add('fade-out');
-      setTimeout(() => {
-        gateEl.classList.remove('active', 'fade-out');
-        gateEl.classList.add('hidden');
-        if (typeof onAllGranted === 'function') onAllGranted(permissionState);
-      }, 280);
-    }, 350);
+      gateEl.classList.add('hidden');
+      gateEl.classList.remove('fade-out');
+      if (typeof onDone === 'function') onDone(permissionState);
+    }, 220);
   }
 
   async function runPermissionFlow() {
-    if (isRequesting || unlocked) return;
+    if (isRequesting || closed) return;
     isRequesting = true;
     renderUI();
 
-    // Request sequentially so mobile browsers don't drop overlapping native prompts
     await requestCameraAndMic(renderUI);
-    await requestLocation(renderUI);
+    if (!closed) {
+      await requestLocation(renderUI);
+    }
 
     isRequesting = false;
     renderUI();
 
     if (allPermissionsGranted()) {
-      unlockApp();
+      setTimeout(closePopup, 300);
     }
   }
 
-  // Watch browser permission changes (e.g. user toggles permission in address bar)
+  // Watch browser permission changes
   async function attachPermissionListeners() {
     const map = [
       ['geolocation', 'location'],
@@ -329,17 +305,11 @@ export function initPermissionGate(onAllGranted, onStatusChange) {
       const permStatus = await queryBrowserPermission(permName);
       if (!permStatus) continue;
       permStatus.onchange = () => {
-        if (unlocked) return;
         if (permStatus.state === 'granted') {
           permissionState[key] = { ...permissionState[key], status: 'granted', detail: 'Đã cấp quyền' };
           renderUI();
-          if (allPermissionsGranted()) {
-            // If location was granted via settings, fetch coords silently then unlock
-            if (!permissionState.location.coords && 'geolocation' in navigator) {
-              requestLocation(renderUI).finally(unlockApp);
-            } else {
-              unlockApp();
-            }
+          if (!closed && allPermissionsGranted()) {
+            setTimeout(closePopup, 250);
           }
         } else if (permStatus.state === 'denied') {
           permissionState[key] = { ...permissionState[key], status: 'denied', detail: 'Quyền đang bị chặn' };
@@ -350,10 +320,17 @@ export function initPermissionGate(onAllGranted, onStatusChange) {
   }
 
   if (btnRequest) {
-    btnRequest.addEventListener('click', () => {
-      runPermissionFlow();
-    });
+    btnRequest.addEventListener('click', () => runPermissionFlow());
   }
+  if (btnSkip) {
+    btnSkip.addEventListener('click', () => closePopup());
+  }
+  if (btnSkipX) {
+    btnSkipX.addEventListener('click', () => closePopup());
+  }
+  gateEl.addEventListener('click', e => {
+    if (e.target === gateEl) closePopup();
+  });
 
   renderUI();
   attachPermissionListeners();
