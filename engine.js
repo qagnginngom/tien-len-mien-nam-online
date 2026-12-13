@@ -384,3 +384,298 @@ export function chooseBotMove(hand, tableCards) {
 
   return null;
 }
+
+/**
+ * Group & sort hand by Tiến Lên combos (Sảnh, Tứ quý, Sám cô, Đôi, Rác, Heo at end)
+ */
+export function sortHandByCombos(hand) {
+  const pool = sortCards(hand);
+  const used = new Set();
+  const result = [];
+
+  const take = cards => {
+    cards.forEach(c => {
+      used.add(c.id);
+      result.push(c);
+    });
+  };
+
+  const remaining = () => pool.filter(c => !used.has(c.id));
+
+  // Group helper
+  const groupByRank = cards => {
+    const map = {};
+    for (const c of cards) {
+      if (!map[c.rank]) map[c.rank] = [];
+      map[c.rank].push(c);
+    }
+    return map;
+  };
+
+  // 1. Tứ quý (non-2 first, then 2)
+  let byRank = groupByRank(remaining());
+  for (const r of Object.keys(byRank).map(Number).sort((a, b) => a - b)) {
+    if (byRank[r].length === 4) take(byRank[r]);
+  }
+
+  // 2. Đôi thông (3+ consecutive pairs, no 2)
+  byRank = groupByRank(remaining());
+  const pairRanks = Object.keys(byRank)
+    .map(Number)
+    .filter(r => r < 12 && byRank[r].length >= 2)
+    .sort((a, b) => a - b);
+
+  let i = 0;
+  while (i < pairRanks.length) {
+    let j = i;
+    while (j + 1 < pairRanks.length && pairRanks[j + 1] === pairRanks[j] + 1) {
+      j++;
+    }
+    if (j - i + 1 >= 3) {
+      const seq = [];
+      for (let k = i; k <= j; k++) {
+        seq.push(byRank[pairRanks[k]][0], byRank[pairRanks[k]][1]);
+      }
+      take(seq);
+    }
+    i = j + 1;
+  }
+
+  // 3. Sảnh (3+ consecutive ranks, no 2)
+  let foundStraight = true;
+  while (foundStraight) {
+    foundStraight = false;
+    byRank = groupByRank(remaining().filter(c => c.rank < 12));
+    const ranks = Object.keys(byRank).map(Number).sort((a, b) => a - b);
+    let bestStart = -1;
+    let bestLen = 0;
+    for (let s = 0; s < ranks.length; s++) {
+      let e = s;
+      while (e + 1 < ranks.length && ranks[e + 1] === ranks[e] + 1) e++;
+      const len = e - s + 1;
+      if (len >= 3 && len > bestLen) {
+        bestLen = len;
+        bestStart = s;
+      }
+    }
+    if (bestLen >= 3) {
+      const straight = [];
+      for (let k = bestStart; k < bestStart + bestLen; k++) {
+        straight.push(byRank[ranks[k]][0]);
+      }
+      take(straight);
+      foundStraight = true;
+    }
+  }
+
+  // 4. Sám cô (non-2)
+  byRank = groupByRank(remaining());
+  for (const r of Object.keys(byRank).map(Number).sort((a, b) => a - b)) {
+    if (r < 12 && byRank[r].length === 3) take(byRank[r]);
+  }
+
+  // 5. Đôi (non-2)
+  byRank = groupByRank(remaining());
+  for (const r of Object.keys(byRank).map(Number).sort((a, b) => a - b)) {
+    if (r < 12 && byRank[r].length === 2) take(byRank[r]);
+  }
+
+  // 6. Remaining singles & 2s (sorted ascending)
+  take(remaining());
+  return result;
+}
+
+/**
+ * Find all valid prioritized plays for the current turn.
+ * Returns an array of card arrays (each is a valid move), best/most economical first.
+ */
+export function findPlayableCombos(hand, tableCards) {
+  const sorted = sortCards(hand);
+  const byRank = {};
+  for (const c of sorted) {
+    if (!byRank[c.rank]) byRank[c.rank] = [];
+    byRank[c.rank].push(c);
+  }
+  const ranksAsc = Object.keys(byRank).map(Number).sort((a, b) => a - b);
+  const moves = [];
+  const seenKeys = new Set();
+
+  const addMove = cards => {
+    const ordered = sortCards(cards);
+    const key = ordered.map(c => c.id).join(',');
+    if (seenKeys.has(key)) return;
+    if (canBeat(ordered, tableCards).valid) {
+      seenKeys.add(key);
+      moves.push(ordered);
+    }
+  };
+
+  // Helper: collect all consecutive pairs of exact pairCount
+  const collectConsecutivePairs = pairCount => {
+    const pRanks = ranksAsc.filter(r => r < 12 && byRank[r].length >= 2);
+    for (let i = 0; i <= pRanks.length - pairCount; i++) {
+      let ok = true;
+      for (let k = 1; k < pairCount; k++) {
+        if (pRanks[i + k] !== pRanks[i + k - 1] + 1) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        const combo = [];
+        for (let k = 0; k < pairCount; k++) {
+          const g = byRank[pRanks[i + k]];
+          combo.push(g[g.length - 2], g[g.length - 1]);
+        }
+        addMove(combo);
+      }
+    }
+  };
+
+  // Helper: collect all Tứ quý
+  const collectQuads = () => {
+    for (const r of ranksAsc) {
+      if (byRank[r].length === 4) addMove(byRank[r]);
+    }
+  };
+
+  // CASE 1: Free lead (empty table) -> prioritize shedding multi-card combos first
+  if (!tableCards || tableCards.length === 0) {
+    // Straights (longest/lowest first, no 2)
+    const nonTwoRanks = ranksAsc.filter(r => r < 12);
+    for (let i = 0; i < nonTwoRanks.length; i++) {
+      let run = [byRank[nonTwoRanks[i]][0]];
+      for (let j = i + 1; j < nonTwoRanks.length; j++) {
+        if (nonTwoRanks[j] === nonTwoRanks[j - 1] + 1) {
+          run.push(byRank[nonTwoRanks[j]][0]);
+          if (run.length >= 3) addMove([...run]);
+        } else {
+          break;
+        }
+      }
+    }
+    // Sort straights longest first, then lowest rank
+    moves.sort((a, b) => b.length - a.length || a[0].id - b[0].id);
+
+    // Consecutive pairs & Quads
+    collectConsecutivePairs(4);
+    collectConsecutivePairs(3);
+    collectQuads();
+
+    // Triples (non-2 first)
+    for (const r of ranksAsc) {
+      if (byRank[r].length >= 3) addMove(byRank[r].slice(0, 3));
+    }
+    // Pairs (non-2 first)
+    for (const r of ranksAsc) {
+      if (byRank[r].length >= 2) addMove(byRank[r].slice(0, 2));
+    }
+    // Singles (lowest first)
+    for (const c of sorted) {
+      addMove([c]);
+    }
+    return moves;
+  }
+
+  // CASE 2: Responding to tableCards
+  const prev = evaluateCombo(tableCards);
+
+  if (prev.type === COMBO_TYPES.SINGLE) {
+    for (const c of sorted) {
+      if (c.id > prev.highest.id) addMove([c]);
+    }
+    if (prev.isPig) {
+      collectConsecutivePairs(3);
+      collectQuads();
+      collectConsecutivePairs(4);
+    }
+  } else if (prev.type === COMBO_TYPES.PAIR) {
+    for (const r of ranksAsc) {
+      const g = byRank[r];
+      if (g.length >= 2) {
+        // Prefer smallest winning pair of this rank
+        let chosen = null;
+        for (let a = 0; a < g.length; a++) {
+          for (let b = a + 1; b < g.length; b++) {
+            const pair = [g[a], g[b]];
+            if (canBeat(pair, tableCards).valid) {
+              chosen = pair;
+              break;
+            }
+          }
+          if (chosen) break;
+        }
+        if (chosen) addMove(chosen);
+      }
+    }
+    if (prev.isPigPair) {
+      collectQuads();
+      collectConsecutivePairs(4);
+    }
+  } else if (prev.type === COMBO_TYPES.TRIPLE) {
+    for (const r of ranksAsc) {
+      if (byRank[r].length >= 3) addMove(byRank[r].slice(0, 3));
+    }
+  } else if (prev.type === COMBO_TYPES.STRAIGHT) {
+    const needLen = prev.length;
+    const nonTwoRanks = ranksAsc.filter(r => r < 12);
+    for (let i = 0; i <= nonTwoRanks.length - needLen; i++) {
+      let ok = true;
+      for (let k = 1; k < needLen; k++) {
+        if (nonTwoRanks[i + k] !== nonTwoRanks[i + k - 1] + 1) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        const straight = [];
+        for (let k = 0; k < needLen; k++) {
+          const g = byRank[nonTwoRanks[i + k]];
+          straight.push(k === needLen - 1 ? g[g.length - 1] : g[0]);
+        }
+        addMove(straight);
+      }
+    }
+  } else if (prev.type === COMBO_TYPES.CONSECUTIVE_PAIRS) {
+    collectConsecutivePairs(prev.pairCount);
+    if (prev.pairCount === 3) {
+      collectQuads();
+      collectConsecutivePairs(4);
+    }
+  } else if (prev.type === COMBO_TYPES.FOUR_OF_KIND) {
+    collectQuads();
+    collectConsecutivePairs(4);
+  }
+
+  return moves;
+}
+
+/**
+ * Sort hand prioritizing cards that can be played on the current turn!
+ * Moves the best playable combo(s) to the left, followed by remaining cards grouped by combos.
+ */
+export function sortHandForTurn(hand, tableCards) {
+  const playable = findPlayableCombos(hand, tableCards);
+  if (playable.length === 0) {
+    return { sorted: sortHandByCombos(hand), highlightIds: new Set() };
+  }
+
+  // Highlight & bring to front the top recommended move (plus other immediate beaters if single/pair)
+  const frontIds = new Set();
+  const frontCards = [];
+  const topMove = playable[0];
+  topMove.forEach(c => {
+    frontIds.add(c.id);
+    frontCards.push(c);
+  });
+
+  // Also gather remaining cards sorted by combos
+  const rest = hand.filter(c => !frontIds.has(c.id));
+  const sortedRest = sortHandByCombos(rest);
+
+  return {
+    sorted: [...frontCards, ...sortedRest],
+    highlightIds: frontIds
+  };
+}
+

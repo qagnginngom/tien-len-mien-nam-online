@@ -2,7 +2,14 @@
  * Tiến Lên Miền Nam 13 Lá — UI Controller
  */
 
-import { canBeat, evaluateCombo } from './engine.js';
+import {
+  canBeat,
+  evaluateCombo,
+  sortCards,
+  sortHandByCombos,
+  sortHandForTurn,
+  findPlayableCombos
+} from './engine.js';
 import { OnlineSession, BotSession } from './network.js';
 import { sound } from './sound.js';
 
@@ -54,6 +61,8 @@ const el = {
   comboPreview: document.getElementById('combo-preview'),
   myHand: document.getElementById('my-hand'),
 
+  btnSort: document.getElementById('btn-sort'),
+  btnHint: document.getElementById('btn-hint'),
   btnClear: document.getElementById('btn-clear'),
   btnPass: document.getElementById('btn-pass'),
   btnPlay: document.getElementById('btn-play'),
@@ -82,6 +91,14 @@ let hostHintShown = false;
 let toastTimer = null;
 let prevTableKey = '';
 let prevPhase = '';
+let sortMode = 'turn'; // 'turn' (ưu tiên lượt này) | 'combo' (theo bộ) | 'asc' (3 -> 2)
+let hintIndex = 0;
+
+const SORT_LABELS = {
+  turn: '⇅ Xếp: Ưu tiên',
+  combo: '⇅ Xếp: Theo bộ',
+  asc: '⇅ Xếp: 3 → 2'
+};
 
 // Restore saved nickname & check ?room=XXXX invite param
 (function initFromUrl() {
@@ -260,8 +277,34 @@ el.btnLeave.addEventListener('click', () => {
   }
 });
 
+el.btnSort.addEventListener('click', () => {
+  const order = ['turn', 'combo', 'asc'];
+  sortMode = order[(order.indexOf(sortMode) + 1) % order.length];
+  el.btnSort.textContent = SORT_LABELS[sortMode];
+  sound.select();
+  if (currentState) {
+    renderMyHand(currentState);
+  }
+});
+
+el.btnHint.addEventListener('click', () => {
+  if (!currentState || currentState.phase !== 'playing' || !currentState.isMyTurn) return;
+  const moves = findPlayableCombos(currentState.myHand, currentState.tableCards);
+  if (moves.length === 0) {
+    showToast('Không có bài chặn được lượt này — hãy Bỏ lượt!', true);
+    return;
+  }
+  const chosen = moves[hintIndex % moves.length];
+  hintIndex = (hintIndex + 1) % moves.length;
+  selectedIds = new Set(chosen.map(c => c.id));
+  sound.select();
+  renderMyHand(currentState);
+  updateActionButtons();
+});
+
 el.btnClear.addEventListener('click', () => {
   selectedIds.clear();
+  hintIndex = 0;
   renderMyHand(currentState);
   updateActionButtons();
 });
@@ -298,8 +341,13 @@ window.addEventListener('keydown', e => {
 
   if (e.key === 'v' || e.key === 'V') {
     togglePeek();
+  } else if (e.key === 's' || e.key === 'S') {
+    el.btnSort.click();
+  } else if (e.key === 'g' || e.key === 'G') {
+    if (!el.btnHint.disabled) el.btnHint.click();
   } else if (e.key === 'Escape') {
     selectedIds.clear();
+    hintIndex = 0;
     if (currentState) {
       renderMyHand(currentState);
       updateActionButtons();
@@ -321,6 +369,9 @@ function handleStateUpdate(state) {
 
   // Sound cues on table changes
   const tableKey = state.tableCards.map(c => c.id).join(',');
+  if (tableKey !== prevTableKey) {
+    hintIndex = 0;
+  }
   if (tableKey && tableKey !== prevTableKey) {
     if (state.chopBanner) {
       sound.chop();
@@ -481,13 +532,36 @@ function renderOpponentHand(state) {
 function renderMyHand(state) {
   el.myHand.innerHTML = '';
   if (!state || !state.myHand) return;
-  state.myHand.forEach(card => {
-    el.myHand.appendChild(buildCardElement(card, true));
+
+  let orderedCards = state.myHand;
+  let highlightIds = new Set();
+
+  if (sortMode === 'turn') {
+    if (state.phase === 'playing' && state.isMyTurn) {
+      const res = sortHandForTurn(state.myHand, state.tableCards);
+      orderedCards = res.sorted;
+      highlightIds = res.highlightIds;
+    } else {
+      orderedCards = sortHandByCombos(state.myHand);
+    }
+  } else if (sortMode === 'combo') {
+    orderedCards = sortHandByCombos(state.myHand);
+  } else {
+    orderedCards = sortCards(state.myHand);
+  }
+
+  orderedCards.forEach(card => {
+    const cardEl = buildCardElement(card, true);
+    if (highlightIds.has(card.id)) {
+      cardEl.classList.add('turn-priority');
+    }
+    el.myHand.appendChild(cardEl);
   });
 }
 
 function updateActionButtons() {
   if (!currentState || currentState.phase !== 'playing') {
+    el.btnHint.disabled = true;
     el.btnClear.disabled = true;
     el.btnPass.disabled = true;
     el.btnPlay.disabled = true;
@@ -496,6 +570,7 @@ function updateActionButtons() {
   }
 
   const selectedCards = currentState.myHand.filter(c => selectedIds.has(c.id));
+  el.btnHint.disabled = !currentState.isMyTurn;
   el.btnClear.disabled = selectedCards.length === 0;
   el.btnPass.disabled = !currentState.isMyTurn || currentState.tableCards.length === 0;
 
