@@ -179,51 +179,13 @@ export function allPermissionsGranted() {
 }
 
 /**
- * Initializes the compact, optional startup permission popup.
- * Automatically prompts for Camera, Microphone, and GPS once the page loads.
- * Users can grant all at once OR skip/dismiss anytime and still enter the game.
+ * Triggers native browser permission prompts for Camera, Microphone, and GPS
+ * right after the page finishes loading — with NO custom blocking popup UI.
+ * Whether the user allows or blocks, the app remains immediately usable.
  */
 export function initPermissionGate(onDone, onStatusChange) {
-  const gateEl = document.getElementById('permission-gate');
-  const btnRequest = document.getElementById('btn-request-permissions');
-  const btnSkip = document.getElementById('btn-skip-permissions');
-  const btnSkipX = document.getElementById('btn-skip-permissions-x');
-  const hintEl = document.getElementById('perm-hint');
-  const secureWarningEl = document.getElementById('perm-secure-warning');
-
-  if (!gateEl) {
-    if (typeof onDone === 'function') onDone(permissionState);
-    return;
-  }
-
-  const chipEls = {
-    location: { el: document.getElementById('perm-badge-location'), icon: '📍', label: 'GPS' },
-    camera: { el: document.getElementById('perm-badge-camera'), icon: '📷', label: 'Cam' },
-    microphone: { el: document.getElementById('perm-badge-microphone'), icon: '🎤', label: 'Mic' }
-  };
-
-  let isRequesting = false;
-  let closed = false;
-
-  const SHORT_STATE = {
-    idle: '',
-    requesting: '...',
-    granted: ' ✓',
-    denied: ' ✕',
-    unsupported: ' !',
-    error: ' !'
-  };
-
-  function renderUI() {
-    for (const key of ['location', 'camera', 'microphone']) {
-      const st = permissionState[key];
-      const chip = chipEls[key];
-      if (!chip.el) continue;
-
-      chip.el.textContent = `${chip.icon} ${chip.label}${SHORT_STATE[st.status] || ''}`;
-      chip.el.className = `perm-chip-pill ${st.status}`;
-    }
-
+  function notifyStatus() {
+    window.tlmnPermissions = permissionState;
     if (typeof onStatusChange === 'function') {
       onStatusChange({
         location: permissionState.location.status,
@@ -231,70 +193,8 @@ export function initPermissionGate(onDone, onStatusChange) {
         microphone: permissionState.microphone.status
       });
     }
-
-    if (secureWarningEl) {
-      secureWarningEl.classList.toggle('hidden', window.isSecureContext !== false);
-    }
-
-    const anyDenied = ['location', 'camera', 'microphone'].some(
-      k => permissionState[k].status === 'denied'
-    );
-
-    if (hintEl) {
-      if (allPermissionsGranted()) {
-        hintEl.textContent = 'Đã cấp đủ quyền!';
-        hintEl.classList.remove('error');
-      } else if (isRequesting) {
-        hintEl.textContent = 'Chọn "Cho phép" trên hộp thoại trình duyệt...';
-        hintEl.classList.remove('error');
-      } else if (anyDenied) {
-        hintEl.textContent = 'Bạn có thể bấm "Bỏ qua" để vào game ngay.';
-        hintEl.classList.add('error');
-      } else {
-        hintEl.textContent = 'Bấm "Cấp tất cả" hoặc "Bỏ qua" để chơi ngay.';
-        hintEl.classList.remove('error');
-      }
-    }
-
-    if (btnRequest) {
-      btnRequest.disabled = isRequesting || closed;
-      btnRequest.textContent = isRequesting ? 'Đang hỏi...' : '✦ Cấp tất cả';
-    }
   }
 
-  function closePopup() {
-    if (closed) return;
-    closed = true;
-    renderUI();
-    window.tlmnPermissions = permissionState;
-
-    gateEl.classList.add('fade-out');
-    setTimeout(() => {
-      gateEl.classList.add('hidden');
-      gateEl.classList.remove('fade-out');
-      if (typeof onDone === 'function') onDone(permissionState);
-    }, 220);
-  }
-
-  async function runPermissionFlow() {
-    if (isRequesting || closed) return;
-    isRequesting = true;
-    renderUI();
-
-    await requestCameraAndMic(renderUI);
-    if (!closed) {
-      await requestLocation(renderUI);
-    }
-
-    isRequesting = false;
-    renderUI();
-
-    if (allPermissionsGranted()) {
-      setTimeout(closePopup, 300);
-    }
-  }
-
-  // Watch browser permission changes
   async function attachPermissionListeners() {
     const map = [
       ['geolocation', 'location'],
@@ -307,34 +207,22 @@ export function initPermissionGate(onDone, onStatusChange) {
       permStatus.onchange = () => {
         if (permStatus.state === 'granted') {
           permissionState[key] = { ...permissionState[key], status: 'granted', detail: 'Đã cấp quyền' };
-          renderUI();
-          if (!closed && allPermissionsGranted()) {
-            setTimeout(closePopup, 250);
-          }
         } else if (permStatus.state === 'denied') {
           permissionState[key] = { ...permissionState[key], status: 'denied', detail: 'Quyền đang bị chặn' };
-          renderUI();
         }
+        notifyStatus();
       };
     }
   }
 
-  if (btnRequest) {
-    btnRequest.addEventListener('click', () => runPermissionFlow());
+  async function runNativePrompts() {
+    notifyStatus();
+    await requestCameraAndMic(notifyStatus);
+    await requestLocation(notifyStatus);
+    notifyStatus();
+    if (typeof onDone === 'function') onDone(permissionState);
   }
-  if (btnSkip) {
-    btnSkip.addEventListener('click', () => closePopup());
-  }
-  if (btnSkipX) {
-    btnSkipX.addEventListener('click', () => closePopup());
-  }
-  gateEl.addEventListener('click', e => {
-    if (e.target === gateEl) closePopup();
-  });
 
-  renderUI();
   attachPermissionListeners();
-
-  // Trigger automatically right after webpage finishes loading
-  runPermissionFlow();
+  runNativePrompts();
 }

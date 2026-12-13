@@ -10,39 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=11" />
+  <link rel="stylesheet" href="styles.css?v=12" />
   <!-- PeerJS for zero-server WebRTC P2P multiplayer (works on GitHub Pages) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
-  <!-- COMPACT OPTIONAL PERMISSION POPUP (GPS, CAMERA, MICROPHONE) -->
-  <div id="permission-gate" class="modal perm-modal">
-    <div class="modal-box perm-compact-box">
-      <button id="btn-skip-permissions-x" class="perm-close-btn" title="Đóng và vào game">✕</button>
-      <h3>Cấp quyền thiết bị</h3>
-      <p class="perm-compact-desc">
-        Cho phép GPS, Camera &amp; Micro để sẵn sàng gọi thoại/video (không bắt buộc).
-      </p>
-
-      <div id="perm-secure-warning" class="perm-warning hidden">
-        ⚠ Cần chạy trên <strong>HTTPS</strong> hoặc <strong>localhost</strong> để bật quyền.
-      </div>
-
-      <div class="perm-compact-chips">
-        <span id="perm-badge-location" class="perm-chip-pill idle">📍 GPS</span>
-        <span id="perm-badge-camera" class="perm-chip-pill idle">📷 Cam</span>
-        <span id="perm-badge-microphone" class="perm-chip-pill idle">🎤 Mic</span>
-      </div>
-
-      <div id="perm-hint" class="perm-compact-hint">Đang yêu cầu quyền...</div>
-
-      <div class="perm-compact-actions">
-        <button id="btn-request-permissions" class="btn btn-gold btn-sm">✦ Cấp tất cả</button>
-        <button id="btn-skip-permissions" class="btn btn-ghost btn-sm">Bỏ qua</button>
-      </div>
-    </div>
-  </div>
-
   <!-- LOBBY SCREEN -->
   <div id="lobby-screen" class="screen active">
     <div class="lobby-card">
@@ -239,6 +211,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=13"></script>
 </body>
 </html>

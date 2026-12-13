@@ -13,7 +13,7 @@ import {
 import { OnlineSession, BotSession } from './network.js';
 import { sound } from './sound.js';
 import { PresenceReporter } from './presence.js?v=8';
-import { initPermissionGate } from './permissions.js?v=11';
+import { initPermissionGate } from './permissions.js?v=12';
 
 // DOM refs
 const el = {
