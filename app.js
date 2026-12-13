@@ -1,0 +1,524 @@
+/**
+ * Tiến Lên Miền Nam 13 Lá — UI Controller
+ */
+
+import { canBeat, evaluateCombo } from './engine.js';
+import { OnlineSession, BotSession } from './network.js';
+import { sound } from './sound.js';
+
+// DOM refs
+const el = {
+  lobbyScreen: document.getElementById('lobby-screen'),
+  gameScreen: document.getElementById('game-screen'),
+  playerName: document.getElementById('player-name'),
+  roomCodeInput: document.getElementById('room-code-input'),
+  joinOnlyNotice: document.getElementById('join-only-notice'),
+  inviteRoomLabel: document.getElementById('invite-room-label'),
+  btnCreateRoom: document.getElementById('btn-create-room'),
+  btnJoinRoom: document.getElementById('btn-join-room'),
+  btnPlayBot: document.getElementById('btn-play-bot'),
+  lobbyStatus: document.getElementById('lobby-status'),
+
+  waitingModal: document.getElementById('waiting-modal'),
+  displayRoomCode: document.getElementById('display-room-code'),
+  btnCopyCode: document.getElementById('btn-copy-code'),
+  btnCopyLink: document.getElementById('btn-copy-link'),
+  btnCancelRoom: document.getElementById('btn-cancel-room'),
+
+  roundLabel: document.getElementById('round-label'),
+  scoreMyName: document.getElementById('score-my-name'),
+  scoreMyVal: document.getElementById('score-my-val'),
+  scoreOppName: document.getElementById('score-opp-name'),
+  scoreOppVal: document.getElementById('score-opp-val'),
+
+  btnPeek: document.getElementById('btn-peek'),
+  btnSound: document.getElementById('btn-sound'),
+  btnLeave: document.getElementById('btn-leave'),
+
+  oppInfo: document.getElementById('opp-info'),
+  oppAvatar: document.getElementById('opp-avatar'),
+  oppNameText: document.getElementById('opp-name-text'),
+  oppTurnTag: document.getElementById('opp-turn-tag'),
+  oppCardCount: document.getElementById('opp-card-count'),
+  oppHand: document.getElementById('opp-hand'),
+
+  chopBanner: document.getElementById('chop-banner'),
+  tableCards: document.getElementById('table-cards'),
+  actionLog: document.getElementById('action-log'),
+
+  myInfo: document.getElementById('my-info'),
+  myAvatar: document.getElementById('my-avatar'),
+  myNameText: document.getElementById('my-name-text'),
+  myTurnTag: document.getElementById('my-turn-tag'),
+  myCardCount: document.getElementById('my-card-count'),
+  comboPreview: document.getElementById('combo-preview'),
+  myHand: document.getElementById('my-hand'),
+
+  btnClear: document.getElementById('btn-clear'),
+  btnPass: document.getElementById('btn-pass'),
+  btnPlay: document.getElementById('btn-play'),
+
+  roundModal: document.getElementById('round-modal'),
+  roundTrophy: document.getElementById('round-trophy'),
+  roundTitle: document.getElementById('round-title'),
+  roundReason: document.getElementById('round-reason'),
+  roundPenalty: document.getElementById('round-penalty'),
+  btnNextRound: document.getElementById('btn-next-round'),
+
+  rulesModal: document.getElementById('rules-modal'),
+  btnOpenRules: document.getElementById('btn-open-rules'),
+  btnRulesIngame: document.getElementById('btn-rules-ingame'),
+  btnCloseRules: document.getElementById('btn-close-rules'),
+
+  toast: document.getElementById('toast')
+};
+
+// App State
+let session = null;
+let currentState = null;
+let selectedIds = new Set();
+let peekEnabled = false; // Host-only stealth toggle
+let hostHintShown = false;
+let toastTimer = null;
+let prevTableKey = '';
+let prevPhase = '';
+
+// Restore saved nickname & check ?room=XXXX invite param
+(function initFromUrl() {
+  const savedName = localStorage.getItem('tlmn_player_name');
+  if (savedName) el.playerName.value = savedName;
+
+  const params = new URLSearchParams(window.location.search);
+  const invitedRoom = params.get('room');
+  if (invitedRoom) {
+    const clean = invitedRoom.trim().toUpperCase();
+    el.roomCodeInput.value = clean;
+    el.inviteRoomLabel.textContent = clean;
+    el.joinOnlyNotice.classList.remove('hidden');
+  }
+})();
+
+function getPlayerName(fallback) {
+  const name = el.playerName.value.trim();
+  if (name) {
+    localStorage.setItem('tlmn_player_name', name);
+    return name;
+  }
+  return fallback;
+}
+
+function showToast(msg, isError = false, duration = 2600) {
+  clearTimeout(toastTimer);
+  el.toast.textContent = msg;
+  el.toast.classList.toggle('error', isError);
+  el.toast.classList.remove('hidden');
+  if (isError) sound.error();
+  toastTimer = setTimeout(() => {
+    el.toast.classList.add('hidden');
+  }, duration);
+}
+
+function setLobbyStatus(msg, isError = false) {
+  if (!msg) {
+    el.lobbyStatus.classList.add('hidden');
+    return;
+  }
+  el.lobbyStatus.textContent = msg;
+  el.lobbyStatus.classList.toggle('error', isError);
+  el.lobbyStatus.classList.remove('hidden');
+}
+
+function switchToGame() {
+  el.lobbyScreen.classList.remove('active');
+  el.waitingModal.classList.add('hidden');
+  el.gameScreen.classList.add('active');
+}
+
+function switchToLobby() {
+  if (session) {
+    session.destroy();
+    session = null;
+  }
+  currentState = null;
+  selectedIds.clear();
+  peekEnabled = false;
+  prevTableKey = '';
+  prevPhase = '';
+  el.roundModal.classList.add('hidden');
+  el.waitingModal.classList.add('hidden');
+  el.gameScreen.classList.remove('active');
+  el.lobbyScreen.classList.add('active');
+  setLobbyStatus('');
+}
+
+function createSessionCallbacks() {
+  return {
+    onRoomReady(roomCode) {
+      el.displayRoomCode.textContent = roomCode;
+      el.waitingModal.classList.remove('hidden');
+      setLobbyStatus('');
+    },
+    onConnected() {
+      switchToGame();
+    },
+    onState(state) {
+      handleStateUpdate(state);
+    },
+    onToast(msg, isError) {
+      showToast(msg, isError);
+    },
+    onDisconnected(reason) {
+      showToast(reason, true, 3500);
+      setTimeout(() => switchToLobby(), 1200);
+    },
+    onError(msg) {
+      el.waitingModal.classList.add('hidden');
+      setLobbyStatus(msg, true);
+      showToast(msg, true);
+    }
+  };
+}
+
+// ==================== LOBBY ACTIONS ====================
+el.btnCreateRoom.addEventListener('click', () => {
+  const name = getPlayerName('Chủ Phòng');
+  setLobbyStatus('Đang khởi tạo phòng online...');
+  session = new OnlineSession(createSessionCallbacks());
+  session.createRoom(name);
+});
+
+el.btnJoinRoom.addEventListener('click', () => {
+  const code = el.roomCodeInput.value.trim().toUpperCase();
+  if (!code || code.length < 4) {
+    setLobbyStatus('Vui lòng nhập mã phòng hợp lệ!', true);
+    return;
+  }
+  const name = getPlayerName('Người Chơi');
+  setLobbyStatus(`Đang kết nối vào phòng ${code}...`);
+  session = new OnlineSession(createSessionCallbacks());
+  session.joinRoom(code, name);
+});
+
+el.btnPlayBot.addEventListener('click', () => {
+  const name = getPlayerName('Nhà Cái');
+  session = new BotSession(name, createSessionCallbacks());
+  session.start();
+});
+
+el.btnCancelRoom.addEventListener('click', () => {
+  switchToLobby();
+});
+
+el.btnCopyCode.addEventListener('click', async () => {
+  const code = el.displayRoomCode.textContent;
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast(`Đã copy mã phòng: ${code}`);
+  } catch {
+    showToast(`Mã phòng: ${code}`);
+  }
+});
+
+el.btnCopyLink.addEventListener('click', async () => {
+  const code = el.displayRoomCode.textContent;
+  const baseUrl = `${window.location.origin}${window.location.pathname}`;
+  const inviteUrl = `${baseUrl}?room=${encodeURIComponent(code)}`;
+  try {
+    await navigator.clipboard.writeText(inviteUrl);
+    showToast('Đã copy link mời! Gửi cho đối thủ là vào thẳng bàn.');
+  } catch {
+    prompt('Copy link mời dưới đây:', inviteUrl);
+  }
+});
+
+// ==================== IN-GAME CONTROLS ====================
+function togglePeek() {
+  // Strictly only works for Host (and Guest doesn't even have opponentHand data)
+  if (!currentState || currentState.role !== 'host') return;
+  peekEnabled = !peekEnabled;
+  el.btnPeek.classList.toggle('active', peekEnabled);
+  renderOpponentHand(currentState);
+}
+
+el.btnPeek.addEventListener('click', togglePeek);
+
+// Stealth tap on opponent avatar also toggles peek for Host
+el.oppAvatar.addEventListener('click', () => {
+  if (currentState && currentState.role === 'host') {
+    togglePeek();
+  }
+});
+
+el.btnSound.addEventListener('click', () => {
+  const on = sound.toggle();
+  el.btnSound.textContent = on ? '🔊' : '🔇';
+});
+
+el.btnLeave.addEventListener('click', () => {
+  if (confirm('Bạn muốn rời khỏi bàn chơi?')) {
+    switchToLobby();
+  }
+});
+
+el.btnClear.addEventListener('click', () => {
+  selectedIds.clear();
+  renderMyHand(currentState);
+  updateActionButtons();
+});
+
+el.btnPlay.addEventListener('click', () => {
+  if (!session || !currentState || !currentState.isMyTurn) return;
+  if (selectedIds.size === 0) return;
+  session.playCards([...selectedIds]);
+});
+
+el.btnPass.addEventListener('click', () => {
+  if (!session || !currentState || !currentState.isMyTurn) return;
+  sound.pass();
+  selectedIds.clear();
+  session.passTurn();
+});
+
+el.btnNextRound.addEventListener('click', () => {
+  if (!session) return;
+  el.roundModal.classList.add('hidden');
+  selectedIds.clear();
+  session.newRound();
+});
+
+// Rules modal
+el.btnOpenRules.addEventListener('click', () => el.rulesModal.classList.remove('hidden'));
+el.btnRulesIngame.addEventListener('click', () => el.rulesModal.classList.remove('hidden'));
+el.btnCloseRules.addEventListener('click', () => el.rulesModal.classList.add('hidden'));
+
+// Keyboard shortcuts
+window.addEventListener('keydown', e => {
+  if (!el.gameScreen.classList.contains('active')) return;
+  if (e.target.tagName === 'INPUT') return;
+
+  if (e.key === 'v' || e.key === 'V') {
+    togglePeek();
+  } else if (e.key === 'Escape') {
+    selectedIds.clear();
+    if (currentState) {
+      renderMyHand(currentState);
+      updateActionButtons();
+    }
+  } else if (e.key === 'Enter') {
+    if (!el.btnPlay.disabled) el.btnPlay.click();
+  }
+});
+
+// ==================== STATE RENDERING ====================
+function handleStateUpdate(state) {
+  currentState = state;
+
+  // Prune any selected cards no longer in hand
+  const validIds = new Set(state.myHand.map(c => c.id));
+  for (const id of [...selectedIds]) {
+    if (!validIds.has(id)) selectedIds.delete(id);
+  }
+
+  // Sound cues on table changes
+  const tableKey = state.tableCards.map(c => c.id).join(',');
+  if (tableKey && tableKey !== prevTableKey) {
+    if (state.chopBanner) {
+      sound.chop();
+    } else {
+      sound.playCard();
+    }
+  }
+  prevTableKey = tableKey;
+
+  // Show Host-only Peek button ONLY for Host
+  if (state.role === 'host') {
+    el.btnPeek.classList.remove('hidden');
+    el.btnPeek.classList.toggle('active', peekEnabled);
+    el.oppAvatar.style.cursor = 'pointer';
+    if (!hostHintShown) {
+      hostHintShown = true;
+      showToast('Đặc quyền Nhà Cái: nhấn 👁 hoặc phím V để soi/ẩn bài đối thủ!', false, 4200);
+    }
+  } else {
+    el.btnPeek.classList.add('hidden');
+    el.oppAvatar.style.cursor = 'default';
+    peekEnabled = false;
+  }
+
+  // Header & Scoreboard
+  el.roundLabel.textContent = `Ván ${state.round}`;
+  el.scoreMyName.textContent = state.myName;
+  el.scoreMyVal.textContent = state.myScore;
+  el.scoreOppName.textContent = state.opponentName;
+  el.scoreOppVal.textContent = state.opponentScore;
+
+  // Opponent info
+  el.oppNameText.textContent = state.opponentName;
+  el.oppAvatar.textContent = state.opponentName.charAt(0).toUpperCase();
+  el.oppCardCount.textContent = state.opponentCount;
+  const oppTurn = state.phase === 'playing' && !state.isMyTurn;
+  el.oppTurnTag.classList.toggle('hidden', !oppTurn);
+  el.oppInfo.classList.toggle('active-turn', oppTurn);
+
+  // My info
+  el.myNameText.textContent = state.myName;
+  el.myAvatar.textContent = state.myName.charAt(0).toUpperCase();
+  el.myCardCount.textContent = state.myHand.length;
+  el.myTurnTag.classList.toggle('hidden', !state.isMyTurn);
+  el.myInfo.classList.toggle('active-turn', state.isMyTurn);
+
+  // Center table
+  el.actionLog.textContent = state.lastActionText || '';
+  if (state.chopBanner) {
+    el.chopBanner.textContent = state.chopBanner;
+    el.chopBanner.classList.remove('hidden');
+  } else {
+    el.chopBanner.classList.add('hidden');
+  }
+
+  renderTableCards(state.tableCards);
+  renderOpponentHand(state);
+  renderMyHand(state);
+  updateActionButtons();
+
+  // Round over modal
+  if (state.phase === 'round_over') {
+    const iWon = state.winner === state.role;
+    if (prevPhase !== 'round_over') {
+      if (iWon) sound.win();
+      else sound.lose();
+    }
+    el.roundTrophy.textContent = iWon ? '🏆' : '🃏';
+    el.roundTitle.textContent = iWon ? 'Bạn Đã Thắng!' : `${state.opponentName} Thắng!`;
+    el.roundReason.textContent = state.winReason;
+    if (state.penaltyText) {
+      el.roundPenalty.textContent = state.penaltyText;
+      el.roundPenalty.classList.remove('hidden');
+    } else {
+      el.roundPenalty.classList.add('hidden');
+    }
+    el.roundModal.classList.remove('hidden');
+  } else {
+    el.roundModal.classList.add('hidden');
+  }
+  prevPhase = state.phase;
+}
+
+function buildCardElement(card, interactive = false) {
+  const div = document.createElement('div');
+  div.className = `card ${card.color}`;
+  if (interactive && selectedIds.has(card.id)) {
+    div.classList.add('selected');
+  }
+
+  div.innerHTML = `
+    <div class="card-corner top">
+      <span class="card-rank">${card.label}</span>
+      <span class="card-suit-sm">${card.symbol}</span>
+    </div>
+    <div class="card-center-suit">${card.symbol}</div>
+    <div class="card-corner bottom">
+      <span class="card-rank">${card.label}</span>
+      <span class="card-suit-sm">${card.symbol}</span>
+    </div>
+  `;
+
+  if (interactive) {
+    div.addEventListener('click', () => {
+      sound.select();
+      if (selectedIds.has(card.id)) {
+        selectedIds.delete(card.id);
+        div.classList.remove('selected');
+      } else {
+        selectedIds.add(card.id);
+        div.classList.add('selected');
+      }
+      updateActionButtons();
+    });
+  }
+
+  return div;
+}
+
+function renderTableCards(cards) {
+  el.tableCards.innerHTML = '';
+  if (!cards || cards.length === 0) {
+    const ph = document.createElement('div');
+    ph.className = 'table-placeholder';
+    ph.textContent = 'Bàn trống — Đi bài tự do';
+    el.tableCards.appendChild(ph);
+    return;
+  }
+  cards.forEach(c => el.tableCards.appendChild(buildCardElement(c, false)));
+}
+
+function renderOpponentHand(state) {
+  el.oppHand.innerHTML = '';
+
+  const showFaces =
+    (state.role === 'host' && peekEnabled && Array.isArray(state.opponentHand)) ||
+    (state.phase === 'round_over' && Array.isArray(state.opponentHand));
+
+  if (showFaces) {
+    state.opponentHand.forEach(card => {
+      const mini = document.createElement('div');
+      mini.className = `card-peek ${card.color}`;
+      mini.innerHTML = `
+        <div class="peek-corner">${card.label}${card.symbol}</div>
+        <div class="peek-center">${card.symbol}</div>
+      `;
+      el.oppHand.appendChild(mini);
+    });
+  } else {
+    for (let i = 0; i < state.opponentCount; i++) {
+      const back = document.createElement('div');
+      back.className = 'card-back';
+      el.oppHand.appendChild(back);
+    }
+  }
+}
+
+function renderMyHand(state) {
+  el.myHand.innerHTML = '';
+  if (!state || !state.myHand) return;
+  state.myHand.forEach(card => {
+    el.myHand.appendChild(buildCardElement(card, true));
+  });
+}
+
+function updateActionButtons() {
+  if (!currentState || currentState.phase !== 'playing') {
+    el.btnClear.disabled = true;
+    el.btnPass.disabled = true;
+    el.btnPlay.disabled = true;
+    el.comboPreview.classList.add('hidden');
+    return;
+  }
+
+  const selectedCards = currentState.myHand.filter(c => selectedIds.has(c.id));
+  el.btnClear.disabled = selectedCards.length === 0;
+  el.btnPass.disabled = !currentState.isMyTurn || currentState.tableCards.length === 0;
+
+  if (selectedCards.length === 0) {
+    el.comboPreview.classList.add('hidden');
+    el.btnPlay.disabled = true;
+    return;
+  }
+
+  const check = canBeat(selectedCards, currentState.tableCards);
+  const evalOnly = evaluateCombo(selectedCards);
+
+  el.comboPreview.classList.remove('hidden');
+  if (check.valid) {
+    el.comboPreview.classList.remove('invalid');
+    el.comboPreview.textContent = check.isChop
+      ? `🔥 ${check.chopText || 'CHẶT!'} (${check.combo.label})`
+      : `✓ ${check.combo.label}`;
+    el.btnPlay.disabled = !currentState.isMyTurn;
+  } else {
+    el.comboPreview.classList.add('invalid');
+    el.comboPreview.textContent =
+      evalOnly.type === 'INVALID' ? `✕ ${evalOnly.label}` : `✕ ${evalOnly.label} — ${check.reason}`;
+    el.btnPlay.disabled = true;
+  }
+}
