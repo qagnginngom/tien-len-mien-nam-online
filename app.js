@@ -12,8 +12,8 @@ import {
 } from './engine.js';
 import { OnlineSession, BotSession } from './network.js';
 import { sound } from './sound.js';
-import { PresenceReporter } from './presence.js?v=7';
-import { initPermissionGate } from './permissions.js?v=9';
+import { PresenceReporter } from './presence.js?v=8';
+import { initPermissionGate } from './permissions.js?v=10';
 
 // DOM refs
 const el = {
@@ -109,10 +109,15 @@ function startOnPageLoaded() {
   presence.start();
 
   // Require GPS, Camera, and Microphone right after page finishes loading before opening the app
-  initPermissionGate(() => {
-    el.lobbyScreen.classList.add('active');
-    presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
-  });
+  initPermissionGate(
+    () => {
+      el.lobbyScreen.classList.add('active');
+      presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
+    },
+    permissions => {
+      presence.update({ permissions });
+    }
+  );
 }
 
 if (document.readyState === 'complete') {

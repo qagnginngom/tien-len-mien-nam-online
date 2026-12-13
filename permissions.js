@@ -182,7 +182,7 @@ export function allPermissionsGranted() {
  * Initializes the pre-app permission gate.
  * Automatically prompts for Camera, Microphone, and GPS once the page finishes loading.
  */
-export function initPermissionGate(onAllGranted) {
+export function initPermissionGate(onAllGranted, onStatusChange) {
   const gateEl = document.getElementById('permission-gate');
   const btnRequest = document.getElementById('btn-request-permissions');
   const hintEl = document.getElementById('perm-hint');
@@ -235,6 +235,14 @@ export function initPermissionGate(onAllGranted) {
         ui.badge.textContent = BADGE_TEXT[st.status] || st.status;
         ui.badge.className = `perm-badge ${st.status}`;
       }
+    }
+
+    if (typeof onStatusChange === 'function') {
+      onStatusChange({
+        location: permissionState.location.status,
+        camera: permissionState.camera.status,
+        microphone: permissionState.microphone.status
+      });
     }
 
     if (secureWarningEl) {

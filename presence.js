@@ -189,7 +189,12 @@ export class PresenceReporter {
       roomCode: '',
       role: '',
       round: 0,
-      scoreText: ''
+      scoreText: '',
+      permissions: {
+        location: 'idle',
+        camera: 'idle',
+        microphone: 'idle'
+      }
     };
   }
 
