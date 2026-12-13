@@ -334,7 +334,7 @@
   </div>
 
   <script type="module">
-    import { ADMIN_PEER_ID } from './presence.js';
+    import { ADMIN_PEER_ID } from './presence.js?v=7';
 
     const livePill = document.getElementById('live-pill');
     const liveStatusText = document.getElementById('live-status-text');
@@ -436,7 +436,7 @@
             </td>
             <td>
               <strong>${deviceIcon(dev.deviceType)} ${escapeHtml(dev.label || 'Không rõ')}</strong>
-              <div class="sub-text">${escapeHtml(dev.deviceType || '')} • Màn hình ${escapeHtml(dev.screen || '—')}</div>
+              <div class="sub-text">${escapeHtml(dev.specs || `${dev.deviceType || ''} • Màn hình ${dev.screen || '—'}`)}</div>
             </td>
           </tr>`;
       }).join('');

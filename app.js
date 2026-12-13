@@ -12,7 +12,7 @@ import {
 } from './engine.js';
 import { OnlineSession, BotSession } from './network.js';
 import { sound } from './sound.js';
-import { PresenceReporter } from './presence.js';
+import { PresenceReporter } from './presence.js?v=7';
 
 // DOM refs
 const el = {
