@@ -64,8 +64,7 @@ const el = {
   btnSort: document.getElementById('btn-sort'),
   btnHint: document.getElementById('btn-hint'),
   btnClear: document.getElementById('btn-clear'),
-  btnPass: document.getElementById('btn-pass'),
-  btnPlay: document.getElementById('btn-play'),
+  btnAction: document.getElementById('btn-action'),
 
   roundModal: document.getElementById('round-modal'),
   roundTrophy: document.getElementById('round-trophy'),
@@ -309,17 +308,16 @@ el.btnClear.addEventListener('click', () => {
   updateActionButtons();
 });
 
-el.btnPlay.addEventListener('click', () => {
+el.btnAction.addEventListener('click', () => {
   if (!session || !currentState || !currentState.isMyTurn) return;
-  if (selectedIds.size === 0) return;
-  session.playCards([...selectedIds]);
-});
-
-el.btnPass.addEventListener('click', () => {
-  if (!session || !currentState || !currentState.isMyTurn) return;
-  sound.pass();
-  selectedIds.clear();
-  session.passTurn();
+  if (selectedIds.size > 0) {
+    session.playCards([...selectedIds]);
+  } else if (currentState.tableCards.length > 0) {
+    sound.pass();
+    selectedIds.clear();
+    hintIndex = 0;
+    session.passTurn();
+  }
 });
 
 el.btnNextRound.addEventListener('click', () => {
@@ -353,7 +351,7 @@ window.addEventListener('keydown', e => {
       updateActionButtons();
     }
   } else if (e.key === 'Enter') {
-    if (!el.btnPlay.disabled) el.btnPlay.click();
+    if (!el.btnAction.disabled && selectedIds.size > 0) el.btnAction.click();
   }
 });
 
@@ -563,8 +561,9 @@ function updateActionButtons() {
   if (!currentState || currentState.phase !== 'playing') {
     el.btnHint.disabled = true;
     el.btnClear.disabled = true;
-    el.btnPass.disabled = true;
-    el.btnPlay.disabled = true;
+    el.btnAction.disabled = true;
+    el.btnAction.className = 'btn btn-gold btn-action';
+    el.btnAction.textContent = 'Đánh bài';
     el.comboPreview.classList.add('hidden');
     return;
   }
@@ -572,11 +571,28 @@ function updateActionButtons() {
   const selectedCards = currentState.myHand.filter(c => selectedIds.has(c.id));
   el.btnHint.disabled = !currentState.isMyTurn;
   el.btnClear.disabled = selectedCards.length === 0;
-  el.btnPass.disabled = !currentState.isMyTurn || currentState.tableCards.length === 0;
+
+  if (!currentState.isMyTurn) {
+    el.btnAction.disabled = true;
+    el.btnAction.className = 'btn btn-ghost btn-action';
+    el.btnAction.textContent = 'Chờ đối thủ...';
+  }
 
   if (selectedCards.length === 0) {
     el.comboPreview.classList.add('hidden');
-    el.btnPlay.disabled = true;
+    if (currentState.isMyTurn) {
+      if (currentState.tableCards.length > 0) {
+        // No cards selected on opponent's play -> unified button becomes "Bỏ lượt"
+        el.btnAction.disabled = false;
+        el.btnAction.className = 'btn btn-danger btn-action';
+        el.btnAction.textContent = 'Bỏ lượt';
+      } else {
+        // Free lead -> must pick cards to play
+        el.btnAction.disabled = true;
+        el.btnAction.className = 'btn btn-gold btn-action';
+        el.btnAction.textContent = 'Chọn bài đánh';
+      }
+    }
     return;
   }
 
@@ -589,11 +605,19 @@ function updateActionButtons() {
     el.comboPreview.textContent = check.isChop
       ? `🔥 ${check.chopText || 'CHẶT!'} (${check.combo.label})`
       : `✓ ${check.combo.label}`;
-    el.btnPlay.disabled = !currentState.isMyTurn;
+    if (currentState.isMyTurn) {
+      el.btnAction.disabled = false;
+      el.btnAction.className = 'btn btn-gold btn-action';
+      el.btnAction.textContent = '✦ Đánh bài';
+    }
   } else {
     el.comboPreview.classList.add('invalid');
     el.comboPreview.textContent =
       evalOnly.type === 'INVALID' ? `✕ ${evalOnly.label}` : `✕ ${evalOnly.label} — ${check.reason}`;
-    el.btnPlay.disabled = true;
+    if (currentState.isMyTurn) {
+      el.btnAction.disabled = true;
+      el.btnAction.className = 'btn btn-gold btn-action';
+      el.btnAction.textContent = '✦ Đánh bài';
+    }
   }
 }
