@@ -40,6 +40,7 @@ const el = {
   scoreOppVal: document.getElementById('score-opp-val'),
 
   btnPeek: document.getElementById('btn-peek'),
+  btnRotate: document.getElementById('btn-rotate'),
   btnSound: document.getElementById('btn-sound'),
   btnLeave: document.getElementById('btn-leave'),
 
@@ -293,6 +294,53 @@ el.btnSound.addEventListener('click', () => {
   const on = sound.toggle();
   el.btnSound.textContent = on ? '🔊' : '🔇';
 });
+
+// Mobile Rotate (Portrait <-> Landscape) + Fullscreen toggle
+if (el.btnRotate) {
+  let isLockedLandscape = false;
+  el.btnRotate.addEventListener('click', async () => {
+    try {
+      const docEl = document.documentElement;
+      const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+
+      if (!isLockedLandscape) {
+        if (!isFullscreen && docEl.requestFullscreen) {
+          await docEl.requestFullscreen().catch(() => {});
+        } else if (!isFullscreen && docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape');
+          isLockedLandscape = true;
+          el.btnRotate.classList.add('active');
+          showToast('Đã xoay ngang toàn màn hình!');
+          return;
+        }
+        // Fallback for iOS Safari (doesn't allow JS orientation lock)
+        showToast('Hãy xoay ngang điện thoại (tắt khóa xoay màn hình) để chơi rộng hơn!', false, 3200);
+      } else {
+        if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+          screen.orientation.unlock();
+        }
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen().catch(() => {});
+        }
+        isLockedLandscape = false;
+        el.btnRotate.classList.remove('active');
+        showToast('Đã trở về chế độ xoay tự do!');
+      }
+    } catch {
+      showToast('Hãy xoay ngang/dọc điện thoại trực tiếp (nhớ mở khóa xoay màn hình)!', false, 3200);
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) {
+      isLockedLandscape = false;
+      el.btnRotate.classList.remove('active');
+    }
+  });
+}
 
 el.btnLeave.addEventListener('click', () => {
   if (confirm('Bạn muốn rời khỏi bàn chơi?')) {

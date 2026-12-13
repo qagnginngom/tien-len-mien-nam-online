@@ -27,11 +27,14 @@
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   background: radial-gradient(circle at 50% 42%, var(--felt-center) 0%, var(--felt-edge) 72%, var(--bg-deep) 100%);
   color: var(--text);
   overflow: hidden;
   user-select: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 .hidden {
@@ -288,7 +291,8 @@ input[type="text"]:focus {
 
 .top-bar {
   height: 54px;
-  padding: 0 16px;
+  padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+  padding-top: env(safe-area-inset-top);
   background: rgba(4, 17, 11, 0.78);
   border-bottom: 1px solid rgba(228, 189, 91, 0.2);
   display: flex;
@@ -386,7 +390,8 @@ input[type="text"]:focus {
   opacity: 1;
 }
 
-.peek-btn.active {
+.peek-btn.active,
+.rotate-btn.active {
   opacity: 1;
   background: rgba(228, 189, 91, 0.24);
   border-color: var(--gold);
@@ -396,10 +401,11 @@ input[type="text"]:focus {
 /* ==================== FELT TABLE ==================== */
 .table-felt {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 12px 16px 16px;
+  padding: 10px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   position: relative;
   overflow: hidden;
   background:
@@ -972,28 +978,182 @@ input[type="text"]:focus {
   color: #ffd1d1;
 }
 
-/* ==================== RESPONSIVE ==================== */
+/* ==================== RESPONSIVE — MOBILE PORTRAIT ==================== */
 @media (max-width: 640px) {
   :root {
-    --card-w: 62px;
+    --card-w: 58px;
+    --card-h: 86px;
+  }
+
+  .top-bar {
+    height: 48px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 31px;
+    height: 31px;
+    font-size: 13.5px;
+  }
+
+  .table-felt {
+    padding: 8px 6px max(10px, env(safe-area-inset-bottom)) 6px;
+  }
+
+  .table-felt::before {
+    inset: 6px;
+    border-radius: 20px;
+  }
+
+  .player-pill {
+    padding: 4px 10px 4px 6px;
+    gap: 7px;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .player-name-row { font-size: 12.5px; }
+  .card-count-text { font-size: 10.5px; }
+
+  .card {
+    padding: 4px 5px;
+    border-radius: 8px;
+  }
+
+  .card-rank { font-size: 13.5px; }
+  .card-suit-sm { font-size: 11.5px; }
+  .card-center-suit { font-size: 24px; }
+
+  .my-zone { gap: 6px; }
+  .my-hand {
+    min-height: 106px;
+    padding: 18px 8px 2px;
+    width: 100%;
+    justify-content: safe center;
+    -webkit-overflow-scrolling: touch;
+  }
+  .my-hand .card { margin-left: -26px; }
+  .my-hand .card:hover { transform: none; }
+  .my-hand .card.selected { transform: translateY(-16px); }
+
+  .table-cards { min-height: 92px; }
+  .table-cards .card { margin-left: -20px; }
+
+  .opp-hand { min-height: 58px; padding: 2px 6px; }
+  .card-back { width: 34px; height: 50px; margin-left: -17px; }
+  .card-peek { width: 36px; height: 52px; margin-left: -13px; padding: 2px 3px; }
+  .card-peek .peek-corner { font-size: 10px; }
+  .card-peek .peek-center { font-size: 15px; }
+
+  .table-badge { display: none; }
+  .round-label { font-size: 12px; }
+  .scoreboard { font-size: 11.5px; padding: 3px 9px; gap: 6px; }
+  .scoreboard strong { font-size: 13px; }
+
+  .controls-bar { gap: 6px; padding: 0 4px; }
+  .controls-mid { gap: 5px; }
+  .btn-action { min-width: 126px; }
+  .controls-bar .btn { padding: 8px 10px; font-size: 12px; border-radius: 10px; }
+  .action-log { font-size: 11.5px; padding: 4px 12px; }
+}
+
+/* ==================== RESPONSIVE — MOBILE LANDSCAPE (XOAY NGANG) ==================== */
+@media (max-height: 540px) and (orientation: landscape) {
+  :root {
+    --card-w: 64px;
     --card-h: 92px;
   }
 
+  .top-bar {
+    height: 40px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  }
+
+  .table-badge { font-size: 10px; padding: 2px 6px; }
+  .round-label { font-size: 11.5px; }
+  .scoreboard { font-size: 11.5px; padding: 2px 10px; }
+  .scoreboard strong { font-size: 13px; }
+  .icon-btn { width: 28px; height: 28px; font-size: 13px; border-radius: 7px; }
+
+  .table-felt {
+    padding: 4px max(14px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+
+  .table-felt::before {
+    inset: 4px;
+    border-radius: 18px;
+  }
+
+  /* Put opponent pill and cards side-by-side in 1 slim row */
+  .opponent-zone {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .opp-hand {
+    min-height: 48px;
+    padding: 0;
+  }
+
+  .card-back { width: 32px; height: 46px; margin-left: -14px; }
+  .card-peek { width: 36px; height: 50px; margin-left: -10px; padding: 2px 3px; }
+  .card-peek .peek-corner { font-size: 10px; }
+  .card-peek .peek-center { font-size: 15px; }
+
+  .player-pill { padding: 3px 10px 3px 5px; gap: 6px; }
+  .avatar { width: 24px; height: 24px; font-size: 11px; }
+  .player-name-row { font-size: 11.5px; }
+  .card-count-text { font-size: 10px; }
+
+  .center-zone { gap: 4px; }
+  .table-cards { min-height: 82px; padding: 2px 8px; }
+  .table-cards .card {
+    width: 56px;
+    height: 80px;
+    margin-left: -16px;
+  }
+  .table-placeholder { padding: 10px 20px; font-size: 12px; }
+  .action-log { font-size: 11px; padding: 3px 12px; }
+  .chop-banner { font-size: 13px; padding: 3px 14px; }
+
+  /* Compact my-zone: controls right above wide-fanned 13 cards */
+  .my-zone { gap: 4px; width: 100%; }
+  .my-status-row { gap: 8px; }
+  .combo-preview { font-size: 11px; padding: 3px 9px; }
+
+  .controls-bar {
+    max-width: 100%;
+    gap: 6px;
+    padding: 0;
+  }
+  .controls-bar .btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    border-radius: 9px;
+  }
+  .btn-action { min-width: 118px; }
+
+  .my-hand {
+    min-height: 102px;
+    padding: 12px 8px 0;
+    width: 100%;
+    justify-content: safe center;
+  }
+  .my-hand .card {
+    margin-left: -14px;
+    padding: 4px 5px;
+    border-radius: 8px;
+  }
+  .my-hand .card:hover { transform: none; }
+  .my-hand .card.selected { transform: translateY(-14px); }
   .card-rank { font-size: 14px; }
   .card-suit-sm { font-size: 12px; }
   .card-center-suit { font-size: 26px; }
-  .my-hand { min-height: 112px; padding-top: 16px; }
-  .my-hand .card { margin-left: -26px; }
-  .table-cards .card { margin-left: -20px; }
-
-  .card-back { width: 38px; height: 56px; margin-left: -18px; }
-  .card-peek { width: 40px; height: 58px; margin-left: -14px; padding: 3px; }
-  .card-peek .peek-corner { font-size: 10.5px; }
-  .card-peek .peek-center { font-size: 17px; }
-
-  .table-badge { display: none; }
-  .scoreboard { font-size: 12px; padding: 4px 10px; }
-  .controls-bar { gap: 6px; }
-  .btn-action { min-width: 132px; }
-  .controls-bar .btn { padding: 8px 10px; font-size: 12px; }
 }

@@ -2,12 +2,15 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Tiến Lên Miền Nam 13 Lá — Đấu Đôi Online</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=8" />
   <!-- PeerJS for zero-server WebRTC P2P multiplayer (works on GitHub Pages) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
@@ -104,6 +107,7 @@
         <button id="btn-peek" class="icon-btn peek-btn hidden" title="Soi / Ẩn bài đối thủ (Phím V)">
           👁
         </button>
+        <button id="btn-rotate" class="icon-btn rotate-btn" title="Xoay ngang / Toàn màn hình (Điện thoại)">↻</button>
         <button id="btn-sound" class="icon-btn" title="Bật / Tắt âm thanh">🔊</button>
         <button id="btn-rules-ingame" class="icon-btn" title="Luật chơi">?</button>
         <button id="btn-leave" class="icon-btn danger" title="Rời bàn">✕</button>
@@ -205,6 +209,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
