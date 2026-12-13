@@ -10,13 +10,69 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
   <!-- PeerJS for zero-server WebRTC P2P multiplayer (works on GitHub Pages) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
+  <!-- STARTUP PERMISSION GATE (GPS, CAMERA, MICROPHONE) -->
+  <div id="permission-gate" class="screen active">
+    <div class="lobby-card perm-card">
+      <div class="brand perm-brand">
+        <div class="brand-suits">♠ ♥ ♣ ♦</div>
+        <h1>Tiến Lên Miền Nam</h1>
+        <p class="subtitle">Cấp quyền thiết bị trước khi vào bàn</p>
+      </div>
+
+      <p class="perm-intro">
+        Để chuẩn bị cho tính năng gọi thoại, hình ảnh và ghép bàn theo khu vực, ứng dụng cần bạn cho phép các quyền sau:
+      </p>
+
+      <div id="perm-secure-warning" class="perm-warning hidden">
+        ⚠ Trình duyệt chỉ cho phép bật GPS, Camera và Micro trên kết nối <strong>HTTPS</strong> hoặc <strong>localhost</strong>.
+      </div>
+
+      <div class="perm-list">
+        <div id="perm-row-location" class="perm-item" data-status="idle">
+          <div class="perm-icon">📍</div>
+          <div class="perm-info">
+            <div class="perm-title">Vị trí (GPS)</div>
+            <div id="perm-status-location" class="perm-sub">Đang chờ...</div>
+          </div>
+          <span id="perm-badge-location" class="perm-badge idle">Chờ cấp quyền</span>
+        </div>
+
+        <div id="perm-row-camera" class="perm-item" data-status="idle">
+          <div class="perm-icon">📷</div>
+          <div class="perm-info">
+            <div class="perm-title">Camera</div>
+            <div id="perm-status-camera" class="perm-sub">Đang chờ...</div>
+          </div>
+          <span id="perm-badge-camera" class="perm-badge idle">Chờ cấp quyền</span>
+        </div>
+
+        <div id="perm-row-microphone" class="perm-item" data-status="idle">
+          <div class="perm-icon">🎤</div>
+          <div class="perm-info">
+            <div class="perm-title">Microphone</div>
+            <div id="perm-status-microphone" class="perm-sub">Đang chờ...</div>
+          </div>
+          <span id="perm-badge-microphone" class="perm-badge idle">Chờ cấp quyền</span>
+        </div>
+      </div>
+
+      <div id="perm-hint" class="perm-hint">
+        Vui lòng chọn "Cho phép" (Allow) trên hộp thoại của trình duyệt.
+      </div>
+
+      <button id="btn-request-permissions" class="btn btn-gold btn-lg btn-full">
+        ✦ Cấp Quyền &amp; Vào Game
+      </button>
+    </div>
+  </div>
+
   <!-- LOBBY SCREEN -->
-  <div id="lobby-screen" class="screen active">
+  <div id="lobby-screen" class="screen">
     <div class="lobby-card">
       <div class="brand">
         <div class="brand-suits">♠ ♥ ♣ ♦</div>
@@ -209,6 +265,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

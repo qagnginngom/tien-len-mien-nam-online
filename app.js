@@ -13,6 +13,7 @@ import {
 import { OnlineSession, BotSession } from './network.js';
 import { sound } from './sound.js';
 import { PresenceReporter } from './presence.js?v=7';
+import { initPermissionGate } from './permissions.js?v=9';
 
 // DOM refs
 const el = {
@@ -103,10 +104,22 @@ const SORT_LABELS = {
 
 // Live ephemeral presence (only connects when admin.html is open)
 const presence = new PresenceReporter();
-window.addEventListener('load', () => {
-  presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
+function startOnPageLoaded() {
+  presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang cấp quyền thiết bị' });
   presence.start();
-});
+
+  // Require GPS, Camera, and Microphone right after page finishes loading before opening the app
+  initPermissionGate(() => {
+    el.lobbyScreen.classList.add('active');
+    presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
+  });
+}
+
+if (document.readyState === 'complete') {
+  startOnPageLoaded();
+} else {
+  window.addEventListener('load', startOnPageLoaded);
+}
 
 // Restore saved nickname & check ?room=XXXX invite param
 (function initFromUrl() {
