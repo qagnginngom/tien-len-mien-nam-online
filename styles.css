@@ -13,8 +13,8 @@
   --black-suit: #14181f;
   --danger: #d94141;
   --emerald: #198754;
-  --card-w: 94px;
-  --card-h: 136px;
+  --card-w: 74px;
+  --card-h: 108px;
 }
 
 * {
@@ -511,9 +511,9 @@ input[type="text"]:focus {
 
 /* Face-down card back */
 .card-back {
-  width: 56px;
-  height: 80px;
-  border-radius: 8px;
+  width: 46px;
+  height: 66px;
+  border-radius: 7px;
   background:
     repeating-linear-gradient(
       45deg,
@@ -524,7 +524,7 @@ input[type="text"]:focus {
     );
   border: 2px solid #f7f3e8;
   box-shadow: -2px 3px 8px rgba(0, 0, 0, 0.42);
-  margin-left: -22px;
+  margin-left: -18px;
   transition: transform 0.2s ease;
 }
 
@@ -534,14 +534,14 @@ input[type="text"]:focus {
 
 /* Host Peeked Mini Card */
 .card-peek {
-  width: 58px;
-  height: 82px;
-  border-radius: 8px;
+  width: 48px;
+  height: 68px;
+  border-radius: 7px;
   background: linear-gradient(180deg, #fffdf7, #f2efe4);
   border: 1.5px solid rgba(228, 189, 91, 0.85);
   box-shadow: -2px 4px 10px rgba(0, 0, 0, 0.45), 0 0 8px rgba(228, 189, 91, 0.22);
-  margin-left: -14px;
-  padding: 5px 6px;
+  margin-left: -12px;
+  padding: 4px 5px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -557,7 +557,7 @@ input[type="text"]:focus {
 .card-peek.black { color: var(--black-suit); }
 
 .card-peek .peek-corner {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   display: flex;
@@ -566,10 +566,10 @@ input[type="text"]:focus {
 }
 
 .card-peek .peek-center {
-  font-size: 25px;
+  font-size: 20px;
   text-align: center;
   line-height: 1;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 @keyframes flipIn {
@@ -658,18 +658,18 @@ input[type="text"]:focus {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 26px;
+  width: 21px;
   line-height: 1;
 }
 
 .card-rank {
-  font-size: 21px;
+  font-size: 16px;
   font-weight: 800;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.5px;
 }
 
 .card-suit-sm {
-  font-size: 17px;
+  font-size: 13px;
   margin-top: 1px;
 }
 
@@ -678,7 +678,7 @@ input[type="text"]:focus {
   top: 52%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 42px;
+  font-size: 32px;
   opacity: 0.92;
   pointer-events: none;
 }
@@ -740,15 +740,15 @@ input[type="text"]:focus {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  min-height: 162px;
-  padding: 24px 14px 4px;
+  min-height: 130px;
+  padding: 20px 12px 4px;
   max-width: 100%;
   overflow-x: auto;
 }
 
 .my-hand .card {
   cursor: pointer;
-  margin-left: -30px;
+  margin-left: -24px;
 }
 
 .my-hand .card:first-child {
@@ -771,35 +771,49 @@ input[type="text"]:focus {
 }
 
 .my-hand .card:hover {
-  transform: translateY(-12px);
+  transform: translateY(-10px);
   z-index: 20;
 }
 
 .my-hand .card.selected {
-  transform: translateY(-24px);
+  transform: translateY(-20px);
   border-color: var(--gold);
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5), 0 0 0 2.5px var(--gold);
   z-index: 25;
 }
 
 .controls-bar {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 6px;
+}
+
+.controls-mid {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
 }
 
+.btn-pass-side {
+  min-width: 96px;
+}
+
 .btn-sort {
-  font-size: 13px;
-  padding: 10px 13px;
+  font-size: 12.5px;
+  padding: 9px 12px;
 }
 
 .btn-hint {
   background: linear-gradient(180deg, #27a76c, #17784b);
   color: #fff;
-  font-size: 13.5px;
-  padding: 10px 14px;
+  font-size: 12.5px;
+  padding: 9px 12px;
 }
 
 .btn-hint:hover:not(:disabled) {
@@ -807,7 +821,7 @@ input[type="text"]:focus {
 }
 
 .btn-play {
-  min-width: 140px;
+  min-width: 116px;
 }
 
 /* ==================== MODALS ==================== */
@@ -961,24 +975,27 @@ input[type="text"]:focus {
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 640px) {
   :root {
-    --card-w: 72px;
-    --card-h: 106px;
+    --card-w: 56px;
+    --card-h: 84px;
   }
 
-  .card-rank { font-size: 16px; }
-  .card-suit-sm { font-size: 14px; }
-  .card-center-suit { font-size: 31px; }
-  .my-hand { min-height: 132px; }
-  .my-hand .card { margin-left: -28px; }
-  .table-cards .card { margin-left: -22px; }
+  .card-rank { font-size: 13px; }
+  .card-suit-sm { font-size: 11px; }
+  .card-center-suit { font-size: 24px; }
+  .my-hand { min-height: 106px; padding-top: 16px; }
+  .my-hand .card { margin-left: -22px; }
+  .table-cards .card { margin-left: -18px; }
 
-  .card-back { width: 42px; height: 62px; margin-left: -18px; }
-  .card-peek { width: 44px; height: 64px; margin-left: -14px; padding: 3px 4px; }
-  .card-peek .peek-corner { font-size: 11.5px; }
-  .card-peek .peek-center { font-size: 19px; }
+  .card-back { width: 34px; height: 50px; margin-left: -15px; }
+  .card-peek { width: 36px; height: 52px; margin-left: -11px; padding: 2px 3px; }
+  .card-peek .peek-corner { font-size: 9.5px; }
+  .card-peek .peek-center { font-size: 15px; }
 
   .table-badge { display: none; }
   .scoreboard { font-size: 12px; padding: 4px 10px; }
-  .btn-play { min-width: 104px; }
-  .controls-bar .btn { padding: 9px 11px; font-size: 12.5px; }
+  .controls-bar { gap: 6px; flex-wrap: wrap; justify-content: space-between; }
+  .controls-mid { order: 3; width: 100%; justify-content: center; }
+  .btn-pass-side { order: 1; min-width: 86px; }
+  .btn-play { order: 2; min-width: 100px; }
+  .controls-bar .btn { padding: 8px 10px; font-size: 12px; }
 }
