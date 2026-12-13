@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
   <!-- PeerJS for zero-server WebRTC P2P multiplayer (works on GitHub Pages) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
@@ -172,6 +172,8 @@
 
     <!-- Felt Table Area -->
     <main class="table-felt">
+      <div id="my-ip-badge" class="ip-corner-badge hidden">IP: ...</div>
+
       <!-- Opponent Zone -->
       <section class="opponent-zone">
         <div id="opp-info" class="player-pill">
@@ -265,6 +267,6 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="app.js?v=10"></script>
+  <script type="module" src="app.js?v=11"></script>
 </body>
 </html>

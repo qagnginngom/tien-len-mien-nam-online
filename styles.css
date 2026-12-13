@@ -578,6 +578,24 @@ input[type="text"]:focus {
   pointer-events: none;
 }
 
+.ip-corner-badge {
+  position: absolute;
+  top: 8px;
+  left: max(12px, env(safe-area-inset-left));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: rgba(243, 247, 244, 0.62);
+  background: rgba(4, 17, 11, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 2px 7px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 4;
+  white-space: nowrap;
+}
+
 /* Player Pill */
 .player-pill {
   display: inline-flex;

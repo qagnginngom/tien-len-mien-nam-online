@@ -44,6 +44,7 @@ const el = {
   btnRotate: document.getElementById('btn-rotate'),
   btnSound: document.getElementById('btn-sound'),
   btnLeave: document.getElementById('btn-leave'),
+  myIpBadge: document.getElementById('my-ip-badge'),
 
   oppInfo: document.getElementById('opp-info'),
   oppAvatar: document.getElementById('opp-avatar'),
@@ -171,10 +172,46 @@ function setLobbyStatus(msg, isError = false) {
   el.lobbyStatus.classList.remove('hidden');
 }
 
+let myPublicIp = null;
+let myIpFetching = false;
+
+async function ensureLocalIpBadge() {
+  if (!el.myIpBadge) return;
+  if (myPublicIp) {
+    el.myIpBadge.textContent = `IP: ${myPublicIp}`;
+    el.myIpBadge.classList.remove('hidden');
+    return;
+  }
+  if (myIpFetching) return;
+  myIpFetching = true;
+
+  const endpoints = [
+    'https://api.ipify.org?format=json',
+    'https://api64.ipify.org?format=json'
+  ];
+
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (data && data.ip) {
+        myPublicIp = String(data.ip).trim();
+        el.myIpBadge.textContent = `IP: ${myPublicIp}`;
+        el.myIpBadge.classList.remove('hidden');
+        break;
+      }
+    } catch {}
+  }
+
+  myIpFetching = false;
+}
+
 function switchToGame() {
   el.lobbyScreen.classList.remove('active');
   el.waitingModal.classList.add('hidden');
   el.gameScreen.classList.add('active');
+  ensureLocalIpBadge();
 }
 
 function switchToLobby() {
