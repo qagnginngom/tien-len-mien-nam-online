@@ -11,7 +11,7 @@ import {
   sortHandForTurn,
   findPlayableCombos
 } from './engine.js?v=10';
-import { OnlineSession, BotSession } from './network.js?v=10';
+import { OnlineSession, BotSession } from './network.js?v=11';
 import { sound } from './sound.js?v=10';
 import { PresenceReporter } from './presence.js?v=10';
 
@@ -275,10 +275,14 @@ el.btnCopyLink.addEventListener('click', async () => {
 });
 
 // ==================== IN-GAME CONTROLS ====================
+function canPeekState(state) {
+  return Boolean(state && (state.isBotMode || state.opponentAway) && Array.isArray(state.opponentHand));
+}
+
 function togglePeek() {
   if (!currentState) return;
-  if (!currentState.opponentAway || !Array.isArray(currentState.opponentHand)) {
-    showToast('Chỉ xem được bài khi đối thủ out sân!', true);
+  if (!canPeekState(currentState)) {
+    showToast('Chỉ xem được bài khi đối thủ out sân (hoặc chơi với Bot)!', true);
     return;
   }
   peekEnabled = !peekEnabled;
@@ -290,7 +294,7 @@ el.btnPeek.addEventListener('click', togglePeek);
 
 // Tap on opponent avatar also toggles peek when unlocked
 el.oppAvatar.addEventListener('click', () => {
-  if (currentState && currentState.opponentAway && Array.isArray(currentState.opponentHand)) {
+  if (canPeekState(currentState)) {
     togglePeek();
   }
 });
@@ -490,25 +494,25 @@ function handleStateUpdate(state) {
   }
   prevTableKey = tableKey;
 
-  // Fair "Out Sân" Peek: unlocks for EITHER player ONLY when opponent leaves the tab/game
-  const canPeekNow = Boolean(state.opponentAway && Array.isArray(state.opponentHand));
+  // Peek unlocks: always available in Bot mode; in 2-player online mode ONLY when opponent goes "out sân"
+  const canPeekNow = canPeekState(state);
   if (canPeekNow) {
     el.btnPeek.classList.remove('hidden');
     el.btnPeek.classList.toggle('active', peekEnabled);
     el.oppAvatar.style.cursor = 'pointer';
-    if (!prevOpponentAway) {
+    if (!state.isBotMode && !prevOpponentAway) {
       showToast('Đối thủ vừa out sân! Bạn có thể bấm 👁 (hoặc phím V) để xem bài.', false, 4000);
     }
   } else {
     el.btnPeek.classList.add('hidden');
     el.btnPeek.classList.remove('active');
     el.oppAvatar.style.cursor = 'default';
-    if (prevOpponentAway && peekEnabled) {
+    if (!state.isBotMode && prevOpponentAway && peekEnabled) {
       showToast('Đối thủ đã quay lại sân — Tự động khóa soi bài!', false, 2400);
     }
     peekEnabled = false;
   }
-  prevOpponentAway = canPeekNow;
+  prevOpponentAway = Boolean(state.opponentAway);
 
   // Header & Scoreboard
   el.roundLabel.textContent = `Ván ${state.round}`;
@@ -623,7 +627,7 @@ function renderOpponentHand(state) {
   el.oppHand.innerHTML = '';
 
   const showFaces =
-    (state.opponentAway && peekEnabled && Array.isArray(state.opponentHand)) ||
+    (canPeekState(state) && peekEnabled) ||
     (state.phase === 'round_over' && Array.isArray(state.opponentHand));
 
   if (showFaces) {

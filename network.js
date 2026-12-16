@@ -32,10 +32,11 @@ function generateRoomCode() {
  * Shared authoritative game state logic (used by both Online Host and Solo vs Bot)
  */
 class AuthoritativeGame {
-  constructor(hostName, guestName, onStateUpdate) {
+  constructor(hostName, guestName, onStateUpdate, isBotMode = false) {
     this.hostName = hostName || 'Chủ Phòng';
     this.guestName = guestName || 'Đối Thủ';
     this.onStateUpdate = onStateUpdate;
+    this.isBotMode = isBotMode;
 
     this.scores = { host: 0, guest: 0 };
     this.round = 0;
@@ -219,9 +220,11 @@ class AuthoritativeGame {
    * Build Host view: can ONLY see guestHand when guest is away ("out sân") or round is over!
    */
   getHostView() {
-    const canPeek = this.guestAway || this.opponentDisconnected.host;
+    const oppAway = this.guestAway || this.opponentDisconnected.host;
+    const canPeek = this.isBotMode || oppAway;
     return {
       role: 'host',
+      isBotMode: this.isBotMode,
       phase: this.phase,
       round: this.round,
       myName: this.hostName,
@@ -230,7 +233,7 @@ class AuthoritativeGame {
       opponentScore: this.scores.guest,
       myHand: this.hostHand,
       opponentHand: canPeek || this.phase === 'round_over' ? this.guestHand : null,
-      opponentAway: canPeek,
+      opponentAway: oppAway,
       opponentDisconnected: this.opponentDisconnected.host,
       opponentCount: this.guestHand.length,
       tableCards: this.tableCards,
@@ -545,7 +548,7 @@ export class BotSession {
       if (hostView.phase === 'playing' && hostView.turn === 'guest') {
         this.scheduleBotTurn();
       }
-    });
+    }, true);
   }
 
   start() {
