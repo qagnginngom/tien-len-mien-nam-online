@@ -32,10 +32,7 @@
       padding: 20px 16px 40px;
     }
 
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
+    .container { max-width: 980px; margin: 0 auto; }
 
     header {
       display: flex;
@@ -48,24 +45,9 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .title-wrap h1 {
-      font-size: 22px;
-      font-weight: 800;
-      color: var(--gold-bright);
-    }
-
-    .title-wrap p {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .title-wrap h1 { font-size: 22px; font-weight: 800; color: var(--gold-bright); }
+    .title-wrap p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
     .live-pill {
       display: inline-flex;
@@ -95,16 +77,9 @@
       animation: blink 1.4s infinite;
     }
 
-    .live-pill.offline .dot {
-      background: var(--danger);
-      box-shadow: none;
-      animation: none;
-    }
+    .live-pill.offline .dot { background: var(--danger); box-shadow: none; animation: none; }
 
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
-    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
     .btn {
       border: none;
@@ -122,12 +97,7 @@
     }
 
     .btn:hover { background: rgba(255, 255, 255, 0.16); }
-
-    .btn-gold {
-      background: linear-gradient(180deg, var(--gold-bright), var(--gold));
-      color: #1b1202;
-      border: none;
-    }
+    .btn-gold { background: linear-gradient(180deg, var(--gold-bright), var(--gold)); color: #1b1202; border: none; }
 
     .stats-grid {
       display: grid;
@@ -143,18 +113,8 @@
       padding: 16px;
     }
 
-    .stat-label {
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .stat-val {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--gold-bright);
-      margin-top: 4px;
-    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 28px; font-weight: 800; color: var(--gold-bright); margin-top: 4px; }
 
     .panel {
       background: var(--card);
@@ -173,16 +133,8 @@
       font-weight: 700;
     }
 
-    .table-wrap {
-      width: 100%;
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13.5px;
-    }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
     th {
       text-align: left;
@@ -195,86 +147,15 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    td {
-      padding: 13px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      vertical-align: middle;
-    }
-
+    td { padding: 13px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: middle; }
     tr:last-child td { border-bottom: none; }
 
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-    }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .badge-playing { background: rgba(39, 194, 120, 0.2); color: #8df2bf; border: 1px solid rgba(39, 194, 120, 0.45); }
+    .badge-waiting { background: rgba(245, 166, 35, 0.2); color: #ffd588; border: 1px solid rgba(245, 166, 35, 0.45); }
+    .badge-lobby { background: rgba(255, 255, 255, 0.1); color: #cfe0d6; border: 1px solid rgba(255, 255, 255, 0.18); }
 
-    .badge-playing {
-      background: rgba(39, 194, 120, 0.2);
-      color: #8df2bf;
-      border: 1px solid rgba(39, 194, 120, 0.45);
-    }
-
-    .badge-waiting {
-      background: rgba(245, 166, 35, 0.2);
-      color: #ffd588;
-      border: 1px solid rgba(245, 166, 35, 0.45);
-    }
-
-    .badge-lobby {
-      background: rgba(255, 255, 255, 0.1);
-      color: #cfe0d6;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-    }
-
-    .perm-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .perm-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--muted);
-    }
-
-    .perm-chip.granted {
-      background: rgba(39, 194, 120, 0.18);
-      border-color: rgba(39, 194, 120, 0.45);
-      color: #8df2bf;
-    }
-
-    .perm-chip.requesting {
-      background: rgba(245, 166, 35, 0.18);
-      border-color: rgba(245, 166, 35, 0.45);
-      color: #ffd588;
-    }
-
-    .perm-chip.denied,
-    .perm-chip.error,
-    .perm-chip.unsupported {
-      background: rgba(229, 83, 83, 0.18);
-      border-color: rgba(229, 83, 83, 0.45);
-      color: #ffb8b8;
-    }
-
-    .sub-text {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
+    .sub-text { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
     .room-tag {
       font-family: monospace;
       font-weight: 800;
@@ -285,24 +166,10 @@
       margin-left: 6px;
     }
 
-    .empty-state {
-      padding: 44px 20px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.6;
-    }
+    .empty-state { padding: 44px 20px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .note { margin-top: 14px; font-size: 12px; color: var(--muted); text-align: center; }
 
-    .note {
-      margin-top: 14px;
-      font-size: 12px;
-      color: var(--muted);
-      text-align: center;
-    }
-
-    @media (max-width: 700px) {
-      .stats-grid { grid-template-columns: repeat(2, 1fr); }
-    }
+    @media (max-width: 700px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
   </style>
 </head>
 <body>
@@ -354,12 +221,11 @@
               <th>Trạng thái &amp; Phòng</th>
               <th>Giờ vào &amp; Thời lượng</th>
               <th>Thiết bị thực</th>
-              <th>Quyền thiết bị</th>
             </tr>
           </thead>
           <tbody id="players-tbody">
             <tr>
-              <td colspan="5" class="empty-state">
+              <td colspan="4" class="empty-state">
                 Chưa có người chơi nào đang mở web.<br />
                 Khi có người vào bàn game, họ sẽ tự động hiện lên đây trong vòng 5–7 giây!
               </td>
@@ -375,7 +241,7 @@
   </div>
 
   <script type="module">
-    import { ADMIN_PEER_ID } from './presence.js?v=8';
+    import { ADMIN_PEER_ID } from './presence.js?v=10';
 
     const livePill = document.getElementById('live-pill');
     const liveStatusText = document.getElementById('live-status-text');
@@ -387,13 +253,12 @@
     const clockText = document.getElementById('clock-text');
     const btnRefresh = document.getElementById('btn-refresh');
 
-    const clients = new Map(); // peerId -> { conn, data }
+    const clients = new Map();
     let adminPeer = null;
 
     function formatTime(ts) {
       if (!ts) return '—';
-      const d = new Date(ts);
-      return d.toLocaleTimeString('vi-VN', { hour12: false });
+      return new Date(ts).toLocaleTimeString('vi-VN', { hour12: false });
     }
 
     function formatDuration(ms) {
@@ -406,29 +271,13 @@
     }
 
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function deviceIcon(type) {
       if (type === 'Mobile') return '📱';
       if (type === 'Tablet') return '📟';
       return '💻';
-    }
-
-    function permChipHtml(icon, label, status) {
-      const st = status || 'idle';
-      const statusText = {
-        granted: 'Bật',
-        requesting: 'Đang hỏi',
-        denied: 'Từ chối',
-        unsupported: 'Không hỗ trợ',
-        error: 'Lỗi',
-        idle: 'Chờ'
-      }[st] || st;
-      return `<span class="perm-chip ${escapeHtml(st)}">${icon} ${label}: ${statusText}</span>`;
     }
 
     function render() {
@@ -440,10 +289,7 @@
         .filter(Boolean)
         .sort((a, b) => (b.joinedAt || 0) - (a.joinedAt || 0));
 
-      let playing = 0;
-      let waiting = 0;
-      let lobby = 0;
-
+      let playing = 0, waiting = 0, lobby = 0;
       list.forEach(p => {
         if (p.status.includes('Đang đấu') || p.status.includes('Bot')) playing++;
         else if (p.status.includes('chờ')) waiting++;
@@ -458,7 +304,7 @@
       if (list.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="5" class="empty-state">
+            <td colspan="4" class="empty-state">
               Chưa có người chơi nào đang mở web.<br />
               Khi có người vào bàn game, họ sẽ tự động hiện lên đây trong vòng 5–7 giây!
             </td>
@@ -473,7 +319,6 @@
         const roomHtml = p.roomCode ? `<span class="room-tag">${escapeHtml(p.roomCode)}</span>` : '';
         const roleLine = p.role ? `<div class="sub-text">${escapeHtml(p.role)}${p.scoreText ? ' • ' + escapeHtml(p.scoreText) : ''}</div>` : '';
         const dev = p.device || {};
-        const perms = p.permissions || {};
 
         return `
           <tr>
@@ -492,13 +337,6 @@
             <td>
               <strong>${deviceIcon(dev.deviceType)} ${escapeHtml(dev.label || 'Không rõ')}</strong>
               <div class="sub-text">${escapeHtml(dev.specs || `${dev.deviceType || ''} • Màn hình ${dev.screen || '—'}`)}</div>
-            </td>
-            <td>
-              <div class="perm-chips">
-                ${permChipHtml('📍', 'GPS', perms.location)}
-                ${permChipHtml('📷', 'Cam', perms.camera)}
-                ${permChipHtml('🎤', 'Mic', perms.microphone)}
-              </div>
             </td>
           </tr>`;
       }).join('');

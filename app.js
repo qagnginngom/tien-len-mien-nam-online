@@ -1,5 +1,6 @@
 /**
  * Tiến Lên Miền Nam 13 Lá — UI Controller
+ * Fair 2-way "Out Sân" Peek + Smart Sort/Hint + Unified Play/Pass + Mobile Rotate
  */
 
 import {
@@ -9,11 +10,10 @@ import {
   sortHandByCombos,
   sortHandForTurn,
   findPlayableCombos
-} from './engine.js';
-import { OnlineSession, BotSession } from './network.js';
-import { sound } from './sound.js';
-import { PresenceReporter } from './presence.js?v=8';
-import { initPermissionGate } from './permissions.js?v=12';
+} from './engine.js?v=10';
+import { OnlineSession, BotSession } from './network.js?v=10';
+import { sound } from './sound.js?v=10';
+import { PresenceReporter } from './presence.js?v=10';
 
 // DOM refs
 const el = {
@@ -44,7 +44,6 @@ const el = {
   btnRotate: document.getElementById('btn-rotate'),
   btnSound: document.getElementById('btn-sound'),
   btnLeave: document.getElementById('btn-leave'),
-  myIpBadge: document.getElementById('my-ip-badge'),
 
   oppInfo: document.getElementById('opp-info'),
   oppAvatar: document.getElementById('opp-avatar'),
@@ -89,12 +88,12 @@ const el = {
 let session = null;
 let currentState = null;
 let selectedIds = new Set();
-let peekEnabled = false; // Host-only stealth toggle
-let hostHintShown = false;
+let peekEnabled = false; // Unlocks for EITHER player only when opponent goes "out sân"
+let prevOpponentAway = false;
 let toastTimer = null;
 let prevTableKey = '';
 let prevPhase = '';
-let sortMode = 'turn'; // 'turn' (ưu tiên lượt này) | 'combo' (theo bộ) | 'asc' (3 -> 2)
+let sortMode = 'turn'; // 'turn' | 'combo' | 'asc'
 let hintIndex = 0;
 
 const SORT_LABELS = {
@@ -105,27 +104,10 @@ const SORT_LABELS = {
 
 // Live ephemeral presence (only connects when admin.html is open)
 const presence = new PresenceReporter();
-function startOnPageLoaded() {
+window.addEventListener('load', () => {
   presence.update({ name: el.playerName.value.trim() || 'Khách', status: 'Đang ở sảnh' });
   presence.start();
-  ensureLocalIpBadge();
-
-  // Native browser permission prompts only (no custom overlay)
-  initPermissionGate(
-    () => {
-      el.lobbyScreen.classList.add('active');
-    },
-    permissions => {
-      presence.update({ permissions });
-    }
-  );
-}
-
-if (document.readyState === 'complete') {
-  startOnPageLoaded();
-} else {
-  window.addEventListener('load', startOnPageLoaded);
-}
+});
 
 // Restore saved nickname & check ?room=XXXX invite param
 (function initFromUrl() {
@@ -172,51 +154,13 @@ function setLobbyStatus(msg, isError = false) {
   el.lobbyStatus.classList.remove('hidden');
 }
 
-let myPublicIp = null;
-let myIpFetching = false;
-
-async function ensureLocalIpBadge() {
-  if (!el.myIpBadge) return;
-  if (myPublicIp) {
-    el.myIpBadge.textContent = `IP: ${myPublicIp}`;
-    el.myIpBadge.classList.remove('hidden');
-    return;
-  }
-  if (myIpFetching) return;
-  myIpFetching = true;
-
-  const endpoints = [
-    'https://api.ipify.org?format=json',
-    'https://api64.ipify.org?format=json'
-  ];
-
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (data && data.ip) {
-        myPublicIp = String(data.ip).trim();
-        el.myIpBadge.textContent = `IP: ${myPublicIp}`;
-        el.myIpBadge.classList.remove('hidden');
-        break;
-      }
-    } catch {}
-  }
-
-  myIpFetching = false;
-}
-
 function switchToGame() {
   el.lobbyScreen.classList.remove('active');
   el.waitingModal.classList.add('hidden');
   el.gameScreen.classList.add('active');
-  document.body.classList.add('in-game');
-  ensureLocalIpBadge();
 }
 
 function switchToLobby() {
-  document.body.classList.remove('in-game');
   if (session) {
     session.destroy();
     session = null;
@@ -224,6 +168,7 @@ function switchToLobby() {
   currentState = null;
   selectedIds.clear();
   peekEnabled = false;
+  prevOpponentAway = false;
   prevTableKey = '';
   prevPhase = '';
   el.roundModal.classList.add('hidden');
@@ -260,8 +205,8 @@ function createSessionCallbacks() {
     onState(state) {
       handleStateUpdate(state);
     },
-    onToast(msg, isError) {
-      showToast(msg, isError);
+    onToast(msg, isError, duration) {
+      showToast(msg, isError, duration);
     },
     onDisconnected(reason) {
       showToast(reason, true, 3500);
@@ -297,7 +242,7 @@ el.btnJoinRoom.addEventListener('click', () => {
 });
 
 el.btnPlayBot.addEventListener('click', () => {
-  const name = getPlayerName('Nhà Cái');
+  const name = getPlayerName('Bạn');
   presence.update({ name, status: 'Đang đấu với Bot', roomCode: 'BOT', role: 'Chơi đơn' });
   session = new BotSession(name, createSessionCallbacks());
   session.start();
@@ -331,8 +276,11 @@ el.btnCopyLink.addEventListener('click', async () => {
 
 // ==================== IN-GAME CONTROLS ====================
 function togglePeek() {
-  // Strictly only works for Host (and Guest doesn't even have opponentHand data)
-  if (!currentState || currentState.role !== 'host') return;
+  if (!currentState) return;
+  if (!currentState.opponentAway || !Array.isArray(currentState.opponentHand)) {
+    showToast('Chỉ xem được bài khi đối thủ out sân!', true);
+    return;
+  }
   peekEnabled = !peekEnabled;
   el.btnPeek.classList.toggle('active', peekEnabled);
   renderOpponentHand(currentState);
@@ -340,10 +288,34 @@ function togglePeek() {
 
 el.btnPeek.addEventListener('click', togglePeek);
 
-// Stealth tap on opponent avatar also toggles peek for Host
+// Tap on opponent avatar also toggles peek when unlocked
 el.oppAvatar.addEventListener('click', () => {
-  if (currentState && currentState.role === 'host') {
+  if (currentState && currentState.opponentAway && Array.isArray(currentState.opponentHand)) {
     togglePeek();
+  }
+});
+
+// Track "out sân" (switching tab, minimizing app, losing window focus, or closing tab)
+function syncAwayState() {
+  if (!session || typeof session.setLocalAway !== 'function') return;
+  const isAway = document.hidden || !document.hasFocus();
+  session.setLocalAway(isAway);
+}
+
+document.addEventListener('visibilitychange', syncAwayState);
+window.addEventListener('blur', () => {
+  if (session && typeof session.setLocalAway === 'function') {
+    session.setLocalAway(true);
+  }
+});
+window.addEventListener('focus', () => {
+  if (session && typeof session.setLocalAway === 'function') {
+    session.setLocalAway(false);
+  }
+});
+window.addEventListener('beforeunload', () => {
+  if (session && typeof session.notifyLeaving === 'function') {
+    session.notifyLeaving();
   }
 });
 
@@ -373,7 +345,6 @@ if (el.btnRotate) {
           showToast('Đã xoay ngang toàn màn hình!');
           return;
         }
-        // Fallback for iOS Safari (doesn't allow JS orientation lock)
         showToast('Hãy xoay ngang điện thoại (tắt khóa xoay màn hình) để chơi rộng hơn!', false, 3200);
       } else {
         if (screen.orientation && typeof screen.orientation.unlock === 'function') {
@@ -519,20 +490,25 @@ function handleStateUpdate(state) {
   }
   prevTableKey = tableKey;
 
-  // Show Host-only Peek button ONLY for Host
-  if (state.role === 'host') {
+  // Fair "Out Sân" Peek: unlocks for EITHER player ONLY when opponent leaves the tab/game
+  const canPeekNow = Boolean(state.opponentAway && Array.isArray(state.opponentHand));
+  if (canPeekNow) {
     el.btnPeek.classList.remove('hidden');
     el.btnPeek.classList.toggle('active', peekEnabled);
     el.oppAvatar.style.cursor = 'pointer';
-    if (!hostHintShown) {
-      hostHintShown = true;
-      showToast('Đặc quyền Nhà Cái: nhấn 👁 hoặc phím V để soi/ẩn bài đối thủ!', false, 4200);
+    if (!prevOpponentAway) {
+      showToast('Đối thủ vừa out sân! Bạn có thể bấm 👁 (hoặc phím V) để xem bài.', false, 4000);
     }
   } else {
     el.btnPeek.classList.add('hidden');
+    el.btnPeek.classList.remove('active');
     el.oppAvatar.style.cursor = 'default';
+    if (prevOpponentAway && peekEnabled) {
+      showToast('Đối thủ đã quay lại sân — Tự động khóa soi bài!', false, 2400);
+    }
     peekEnabled = false;
   }
+  prevOpponentAway = canPeekNow;
 
   // Header & Scoreboard
   el.roundLabel.textContent = `Ván ${state.round}`;
@@ -542,7 +518,9 @@ function handleStateUpdate(state) {
   el.scoreOppVal.textContent = state.opponentScore;
 
   // Opponent info
-  el.oppNameText.textContent = state.opponentName;
+  el.oppNameText.textContent = state.opponentAway
+    ? `${state.opponentName} (Out sân)`
+    : state.opponentName;
   el.oppAvatar.textContent = state.opponentName.charAt(0).toUpperCase();
   el.oppCardCount.textContent = state.opponentCount;
   const oppTurn = state.phase === 'playing' && !state.isMyTurn;
@@ -645,7 +623,7 @@ function renderOpponentHand(state) {
   el.oppHand.innerHTML = '';
 
   const showFaces =
-    (state.role === 'host' && peekEnabled && Array.isArray(state.opponentHand)) ||
+    (state.opponentAway && peekEnabled && Array.isArray(state.opponentHand)) ||
     (state.phase === 'round_over' && Array.isArray(state.opponentHand));
 
   if (showFaces) {
@@ -722,12 +700,10 @@ function updateActionButtons() {
     el.comboPreview.classList.add('hidden');
     if (currentState.isMyTurn) {
       if (currentState.tableCards.length > 0) {
-        // No cards selected on opponent's play -> unified button becomes "Bỏ lượt"
         el.btnAction.disabled = false;
         el.btnAction.className = 'btn btn-danger btn-action';
         el.btnAction.textContent = 'Bỏ lượt';
       } else {
-        // Free lead -> must pick cards to play
         el.btnAction.disabled = true;
         el.btnAction.className = 'btn btn-gold btn-action';
         el.btnAction.textContent = 'Chọn bài đánh';

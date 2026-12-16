@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=10" />
   <!-- PeerJS for zero-server WebRTC P2P multiplayer (works on GitHub Pages) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
@@ -103,8 +103,8 @@
       </div>
 
       <div class="top-right">
-        <!-- Discreet Host-Only Peek Toggle (completely hidden for Guest) -->
-        <button id="btn-peek" class="icon-btn peek-btn hidden" title="Soi / Ẩn bài đối thủ (Phím V)">
+        <!-- Fair "Out Sân" Peek Toggle (unlocks for either player when opponent leaves the tab/game) -->
+        <button id="btn-peek" class="icon-btn peek-btn hidden" title="Xem bài khi đối thủ out sân (Phím V)">
           👁
         </button>
         <button id="btn-rotate" class="icon-btn rotate-btn" title="Xoay ngang / Toàn màn hình (Điện thoại)">↻</button>
@@ -200,18 +200,15 @@
           </ul>
         </li>
         <li><strong>Tới trắng:</strong> Sảnh rồng (3–A), 6 đôi, hoặc Tứ quý Heo thắng ngay khi chia bài.</li>
-        <li><strong>Bỏ lượt:</strong> Khi 1 người bỏ lượt, bàn được xóa và người còn lại đi vòng mới tự do.</li>
+        <li><strong>Luật Out Sân:</strong> Áp dụng công bằng cho cả 2 người — nếu đối thủ rời tab/thoát sân giữa trận, người còn lại sẽ mở khóa nút <strong>👁</strong> để xem bài đối thủ cho đến khi họ quay lại.</li>
       </ul>
       <button id="btn-close-rules" class="btn btn-emerald btn-full">Đã hiểu</button>
     </div>
   </div>
 
-  <!-- LOCAL NETWORK IP BADGE (SMALL CORNER INDICATOR) -->
-  <div id="my-ip-badge" class="ip-corner-badge hidden">IP: ...</div>
-
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="app.js?v=14"></script>
+  <script type="module" src="app.js?v=10"></script>
 </body>
 </html>

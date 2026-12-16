@@ -398,6 +398,27 @@ input[type="text"]:focus {
   box-shadow: 0 0 12px rgba(228, 189, 91, 0.35);
 }
 
+#btn-open-zoom {
+  position: relative;
+}
+
+#btn-open-zoom.active {
+  background: rgba(45, 140, 255, 0.25);
+  border-color: rgba(96, 165, 250, 0.7);
+}
+
+#btn-open-zoom.media-live::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+}
+
 /* ==================== FELT TABLE ==================== */
 .table-felt {
   flex: 1;
@@ -1178,4 +1199,186 @@ body.in-game .ip-corner-badge {
   .card-rank { font-size: 14px; }
   .card-suit-sm { font-size: 12px; }
   .card-center-suit { font-size: 26px; }
+}
+
+
+/* ==================== TRIBUTE (LUẬT CỐNG) MODAL ==================== */
+.tribute-box {
+  max-width: 620px;
+  padding: 22px 20px;
+}
+
+.tribute-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #1c1404;
+  background: linear-gradient(135deg, #f7df96, #d4a644);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.tribute-picked-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(228, 189, 91, 0.16);
+  border: 1px solid rgba(228, 189, 91, 0.45);
+  color: var(--gold-bright);
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+
+.tribute-picked-banner .card-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fff;
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.tribute-picked-banner .card-pill.red {
+  color: #d62839;
+}
+
+.tribute-picked-banner .card-pill.black {
+  color: #16181d;
+}
+
+.tribute-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 18px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 8px 4px;
+}
+
+.tribute-pick-back {
+  width: 54px;
+  height: 78px;
+  border-radius: 8px;
+  border: 2px solid rgba(247, 223, 150, 0.55);
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(228, 189, 91, 0.2),
+      rgba(228, 189, 91, 0.2) 5px,
+      rgba(14, 58, 37, 0.9) 5px,
+      rgba(14, 58, 37, 0.9) 10px
+    ),
+    linear-gradient(145deg, #175438, #0a291b);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold-bright);
+  font-size: 18px;
+  font-weight: 800;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tribute-pick-back:hover {
+  transform: translateY(-8px) scale(1.04);
+  border-color: var(--gold-bright);
+  box-shadow: 0 10px 22px rgba(228, 189, 91, 0.35);
+}
+
+.tribute-return-card {
+  position: relative;
+  width: 58px;
+  height: 84px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ffffff, #f3f4f6);
+  border: 2px solid rgba(0, 0, 0, 0.16);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.38);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+}
+
+.tribute-return-card.red {
+  color: #d62839;
+}
+
+.tribute-return-card.black {
+  color: #16181d;
+}
+
+.tribute-return-card .tr-rank {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tribute-return-card .tr-suit {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.tribute-return-card.newly-picked {
+  border-color: #27a76c;
+  box-shadow: 0 0 0 2px rgba(39, 167, 108, 0.45), 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.tribute-return-card.newly-picked::before {
+  content: "MỚI";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #18965a;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+  letter-spacing: 0.5px;
+}
+
+.tribute-return-card:hover {
+  transform: translateY(-6px);
+}
+
+.tribute-return-card.selected {
+  transform: translateY(-10px) scale(1.05);
+  border-color: var(--gold);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5), 0 0 0 2.5px var(--gold);
+}
+
+@media (max-width: 520px) {
+  .tribute-box {
+    padding: 18px 14px;
+  }
+  .tribute-pick-back {
+    width: 44px;
+    height: 64px;
+    font-size: 15px;
+  }
+  .tribute-return-card {
+    width: 48px;
+    height: 70px;
+  }
+  .tribute-return-card .tr-rank {
+    font-size: 15px;
+  }
+  .tribute-return-card .tr-suit {
+    font-size: 17px;
+  }
 }

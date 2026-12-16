@@ -1,11 +1,11 @@
 /**
- * Host-Authoritative WebRTC P2P Networking (PeerJS) + Solo Bot Controller
+ * WebRTC P2P Networking (PeerJS) + Solo Bot Controller
  *
- * SECURITY GUARANTEE ("Đặc quyền Nhà Cái"):
- * - The Host's browser is the authoritative game server.
- * - The Guest NEVER receives `hostHand` over the network during a match;
- *   Guest only receives their own `myHand` and `opponentCount` (number of cards).
- * - Only the Host locally knows `guestHand` and can toggle stealth-peek at any time.
+ * FAIR "OUT SÂN" PEEK RULE (applies equally to BOTH Host and Guest):
+ * - While both players are active on the table, NEITHER player receives the opponent's cards.
+ * - If a player switches tabs, minimizes the app, or leaves the room ("out sân"),
+ *   the player who stayed on the table unlocks the Peek (👁) button to view the opponent's cards.
+ * - The moment the opponent returns to the table, Peek automatically locks and hides again.
  */
 
 import {
@@ -33,13 +33,16 @@ function generateRoomCode() {
  */
 class AuthoritativeGame {
   constructor(hostName, guestName, onStateUpdate) {
-    this.hostName = hostName || 'Nhà Cái';
+    this.hostName = hostName || 'Chủ Phòng';
     this.guestName = guestName || 'Đối Thủ';
     this.onStateUpdate = onStateUpdate;
 
     this.scores = { host: 0, guest: 0 };
     this.round = 0;
     this.lastWinner = null;
+    this.hostAway = false;
+    this.guestAway = false;
+    this.opponentDisconnected = { host: false, guest: false };
     this.resetRoundState();
   }
 
@@ -55,6 +58,32 @@ class AuthoritativeGame {
     this.winner = null; // 'host' | 'guest'
     this.winReason = '';
     this.penaltyText = '';
+  }
+
+  setAway(role, isAway) {
+    if (role === 'host') {
+      if (this.hostAway === isAway) return;
+      this.hostAway = isAway;
+    } else {
+      if (this.guestAway === isAway) return;
+      this.guestAway = isAway;
+    }
+    if (this.phase === 'playing' || this.phase === 'round_over') {
+      this.emitStates();
+    }
+  }
+
+  markDisconnected(disconnectedRole) {
+    if (disconnectedRole === 'guest') {
+      this.guestAway = true;
+      this.opponentDisconnected.host = true;
+      this.lastActionText = `${this.guestName} đã out sân! Bạn có thể bấm 👁 xem bài đối thủ.`;
+    } else {
+      this.hostAway = true;
+      this.opponentDisconnected.guest = true;
+      this.lastActionText = `${this.hostName} đã out sân! Bạn có thể bấm 👁 xem bài đối thủ.`;
+    }
+    this.emitStates();
   }
 
   startNewRound() {
@@ -187,9 +216,10 @@ class AuthoritativeGame {
   }
 
   /**
-   * Build Host view (includes opponentHand for Host's exclusive stealth peek!)
+   * Build Host view: can ONLY see guestHand when guest is away ("out sân") or round is over!
    */
   getHostView() {
+    const canPeek = this.guestAway || this.opponentDisconnected.host;
     return {
       role: 'host',
       phase: this.phase,
@@ -199,7 +229,9 @@ class AuthoritativeGame {
       myScore: this.scores.host,
       opponentScore: this.scores.guest,
       myHand: this.hostHand,
-      opponentHand: this.guestHand, // ONLY Host receives this!
+      opponentHand: canPeek || this.phase === 'round_over' ? this.guestHand : null,
+      opponentAway: canPeek,
+      opponentDisconnected: this.opponentDisconnected.host,
       opponentCount: this.guestHand.length,
       tableCards: this.tableCards,
       lastPlayedBy: this.lastPlayedBy,
@@ -214,9 +246,10 @@ class AuthoritativeGame {
   }
 
   /**
-   * Build sanitized Guest view (NEVER includes hostHand while playing!)
+   * Build Guest view: can ONLY see hostHand when host is away ("out sân") or round is over!
    */
   getGuestView() {
+    const canPeek = this.hostAway || this.opponentDisconnected.guest;
     return {
       role: 'guest',
       phase: this.phase,
@@ -226,8 +259,9 @@ class AuthoritativeGame {
       myScore: this.scores.guest,
       opponentScore: this.scores.host,
       myHand: this.guestHand,
-      // Strictly omitted while playing — only revealed after round_over if desired
-      opponentHand: this.phase === 'round_over' ? this.hostHand : null,
+      opponentHand: canPeek || this.phase === 'round_over' ? this.hostHand : null,
+      opponentAway: canPeek,
+      opponentDisconnected: this.opponentDisconnected.guest,
       opponentCount: this.hostHand.length,
       tableCards: this.tableCards,
       lastPlayedBy: this.lastPlayedBy,
@@ -260,6 +294,7 @@ export class OnlineSession {
     this.roomCode = null;
     this.game = null;
     this.playerName = '';
+    this.lastGuestState = null;
   }
 
   createRoom(playerName) {
@@ -269,7 +304,7 @@ export class OnlineSession {
     }
     this.destroy();
     this.role = 'host';
-    this.playerName = playerName || 'Nhà Cái';
+    this.playerName = playerName || 'Chủ Phòng';
     this.roomCode = generateRoomCode();
 
     const peerId = PEER_PREFIX + this.roomCode;
@@ -298,17 +333,25 @@ export class OnlineSession {
       this.conn.on('data', msg => this.handleHostMessage(msg));
 
       this.conn.on('close', () => {
-        this.callbacks.onDisconnected('Đối thủ đã rời phòng.');
+        if (this.game) {
+          this.game.markDisconnected('guest');
+          this.callbacks.onToast('Đối thủ đã out sân! Nút 👁 soi bài đã được mở khóa.', false, 4500);
+        } else {
+          this.callbacks.onDisconnected('Đối thủ đã rời phòng.');
+        }
       });
 
       this.conn.on('error', () => {
-        this.callbacks.onDisconnected('Mất kết nối với đối thủ.');
+        if (this.game) {
+          this.game.markDisconnected('guest');
+        } else {
+          this.callbacks.onDisconnected('Mất kết nối với đối thủ.');
+        }
       });
     });
 
     this.peer.on('error', err => {
       if (err.type === 'unavailable-id') {
-        // Retry with new code
         this.createRoom(playerName);
         return;
       }
@@ -340,7 +383,19 @@ export class OnlineSession {
       this.conn.on('data', msg => this.handleGuestMessage(msg));
 
       this.conn.on('close', () => {
-        this.callbacks.onDisconnected('Chủ phòng đã đóng bàn.');
+        if (this.lastGuestState) {
+          const updated = {
+            ...this.lastGuestState,
+            opponentAway: true,
+            opponentDisconnected: true,
+            lastActionText: `${this.lastGuestState.opponentName} đã out sân!`
+          };
+          this.lastGuestState = updated;
+          this.callbacks.onState(updated);
+          this.callbacks.onToast('Chủ phòng đã out sân!', false, 4500);
+        } else {
+          this.callbacks.onDisconnected('Chủ phòng đã đóng bàn.');
+        }
       });
 
       this.conn.on('error', () => {
@@ -387,17 +442,53 @@ export class OnlineSession {
       }
     } else if (msg.type === 'REQUEST_REMATCH') {
       this.game.startNewRound();
+    } else if (msg.type === 'AWAY_STATUS') {
+      this.game.setAway('guest', !!msg.isAway);
     }
   }
 
   handleGuestMessage(msg) {
     if (!msg || !msg.type) return;
     if (msg.type === 'STATE') {
+      this.lastGuestState = msg.state;
       this.callbacks.onState(msg.state);
+    } else if (msg.type === 'HOST_LEFT') {
+      if (this.lastGuestState) {
+        const updated = {
+          ...this.lastGuestState,
+          opponentAway: true,
+          opponentDisconnected: true,
+          opponentHand: msg.hostHand || this.lastGuestState.opponentHand,
+          lastActionText: `${this.lastGuestState.opponentName} đã out sân! Bạn có thể bấm 👁 xem bài đối thủ.`
+        };
+        this.lastGuestState = updated;
+        this.callbacks.onState(updated);
+        this.callbacks.onToast('Đối thủ đã out sân! Nút 👁 soi bài đã được mở khóa.', false, 4500);
+      }
     } else if (msg.type === 'TOAST') {
       this.callbacks.onToast(msg.message, msg.isError);
     } else if (msg.type === 'ERROR') {
       this.callbacks.onError(msg.message);
+    }
+  }
+
+  setLocalAway(isAway) {
+    if (this.role === 'host' && this.game) {
+      this.game.setAway('host', !!isAway);
+    } else if (this.role === 'guest' && this.conn && this.conn.open) {
+      this.conn.send({ type: 'AWAY_STATUS', isAway: !!isAway });
+    }
+  }
+
+  notifyLeaving() {
+    if (this.role === 'host' && this.game && this.conn && this.conn.open) {
+      try {
+        this.conn.send({ type: 'HOST_LEFT', hostHand: this.game.hostHand });
+      } catch {}
+    } else if (this.role === 'guest' && this.conn && this.conn.open) {
+      try {
+        this.conn.send({ type: 'AWAY_STATUS', isAway: true });
+      } catch {}
     }
   }
 
@@ -428,6 +519,7 @@ export class OnlineSession {
   }
 
   destroy() {
+    this.notifyLeaving();
     if (this.conn) {
       try { this.conn.close(); } catch {}
       this.conn = null;
@@ -437,17 +529,18 @@ export class OnlineSession {
       this.peer = null;
     }
     this.game = null;
+    this.lastGuestState = null;
   }
 }
 
 /**
- * Offline Solo Session vs Bot (User is Host with Nhà Cái Peek enabled for instant testing)
+ * Offline Solo Session vs Bot
  */
 export class BotSession {
   constructor(playerName, callbacks) {
     this.callbacks = callbacks;
     this.botTimer = null;
-    this.game = new AuthoritativeGame(playerName || 'Nhà Cái', 'Máy (Bot)', (hostView) => {
+    this.game = new AuthoritativeGame(playerName || 'Bạn', 'Máy (Bot)', (hostView) => {
       this.callbacks.onState(hostView);
       if (hostView.phase === 'playing' && hostView.turn === 'guest') {
         this.scheduleBotTurn();
@@ -459,6 +552,9 @@ export class BotSession {
     this.callbacks.onConnected();
     this.game.startNewRound();
   }
+
+  setLocalAway() {}
+  notifyLeaving() {}
 
   scheduleBotTurn() {
     clearTimeout(this.botTimer);

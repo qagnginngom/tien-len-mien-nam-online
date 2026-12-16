@@ -8,7 +8,6 @@ export const ADMIN_PEER_ID = 'tlmn13-admin-monitor-qagnginngom';
 function parseBrowserFromUA(ua, brands = []) {
   const brandStr = brands.map(b => `${b.brand} ${b.version}`).join(' | ');
 
-  // In-app browsers (common in Vietnam)
   if (/Zalo/i.test(ua)) return 'Zalo In-App';
   if (/Messenger|FB_IAB|FBAN|FBAV/i.test(ua)) {
     return /Messenger/i.test(ua) ? 'Messenger In-App' : 'Facebook In-App';
@@ -18,44 +17,35 @@ function parseBrowserFromUA(ua, brands = []) {
   if (/Telegram/i.test(ua)) return 'Telegram In-App';
   if (/GSA\//i.test(ua)) return 'Google App (iOS)';
 
-  // Cốc Cốc
   const cocCoc = ua.match(/coc_coc_browser\/([\d.]+)/i);
   if (cocCoc || /CocCoc/i.test(brandStr)) {
     return `Cốc Cốc${cocCoc ? ' ' + cocCoc[1].split('.')[0] : ''}`;
   }
 
-  // Samsung Internet
   const samsung = ua.match(/SamsungBrowser\/([\d.]+)/i);
   if (samsung) return `Samsung Internet ${samsung[1].split('.')[0]}`;
 
-  // Opera / Opera GX
   const opr = ua.match(/(?:OPR|OPT|Opera)\/([\d.]+)/i);
   if (opr || /Opera/i.test(brandStr)) {
     return `Opera${opr ? ' ' + opr[1].split('.')[0] : ''}`;
   }
 
-  // Edge
   const edge = ua.match(/(?:Edg|EdgA|EdgiOS)\/([\d.]+)/i);
   if (edge || /Microsoft Edge/i.test(brandStr)) {
     return `Edge${edge ? ' ' + edge[1].split('.')[0] : ''}`;
   }
 
-  // Vivaldi
   const vivaldi = ua.match(/Vivaldi\/([\d.]+)/i);
   if (vivaldi) return `Vivaldi ${vivaldi[1].split('.')[0]}`;
 
-  // UC Browser
   if (/UCBrowser/i.test(ua)) return 'UC Browser';
 
-  // Firefox
   const ff = ua.match(/(?:Firefox|FxiOS)\/([\d.]+)/i);
   if (ff) return `Firefox ${ff[1].split('.')[0]}`;
 
-  // Chrome
   const chrome = ua.match(/(?:Chrome|CriOS)\/([\d.]+)/i);
   if (chrome) return `Chrome ${chrome[1].split('.')[0]}`;
 
-  // Safari
   const safari = ua.match(/Version\/([\d.]+).*Safari/i);
   if (/Safari/i.test(ua)) {
     return `Safari${safari ? ' ' + safari[1] : ''}`;
@@ -121,7 +111,6 @@ export async function detectDeviceInfoDetailed() {
   const info = detectDeviceInfoSync();
   const ua = navigator.userAgent || '';
 
-  // 1. Detect Brave accurately (Brave masks itself as Chrome in UA)
   try {
     if (navigator.brave && typeof navigator.brave.isBrave === 'function') {
       const isBrave = await navigator.brave.isBrave();
@@ -132,7 +121,6 @@ export async function detectDeviceInfoDetailed() {
     }
   } catch {}
 
-  // 2. High-Entropy Client Hints (exact Windows 11 vs 10, exact Android phone model, exact browser brand)
   try {
     if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
       const hi = await navigator.userAgentData.getHighEntropyValues([
@@ -143,7 +131,6 @@ export async function detectDeviceInfoDetailed() {
         'fullVersionList'
       ]);
 
-      // Exact Windows 10 vs Windows 11
       if (hi.platform === 'Windows' && hi.platformVersion) {
         const major = parseInt(hi.platformVersion.split('.')[0], 10);
         if (!Number.isNaN(major)) {
@@ -152,13 +139,11 @@ export async function detectDeviceInfoDetailed() {
         }
       }
 
-      // Exact Android model
       if (hi.platform === 'Android' && hi.model) {
         const ver = hi.platformVersion ? `Android ${hi.platformVersion.split('.')[0]}` : 'Android';
         info.os = `${hi.model} (${ver})`;
       }
 
-      // Check fullVersionList for Brave / Cốc Cốc / Edge / Opera if not already matched
       if (Array.isArray(hi.fullVersionList)) {
         const bNames = hi.fullVersionList.map(b => b.brand);
         if (bNames.some(n => /Brave/i.test(n))) info.browser = 'Brave';
@@ -189,17 +174,11 @@ export class PresenceReporter {
       roomCode: '',
       role: '',
       round: 0,
-      scoreText: '',
-      permissions: {
-        location: 'idle',
-        camera: 'idle',
-        microphone: 'idle'
-      }
+      scoreText: ''
     };
   }
 
   start() {
-    // Enrich device/browser info asynchronously (Brave, Win 11 vs 10, phone model, etc.)
     detectDeviceInfoDetailed().then(detailed => {
       this.device = detailed;
       this.sendUpdate();
@@ -216,12 +195,8 @@ export class PresenceReporter {
           }
         }, 7000);
       });
-      this.peer.on('error', () => {
-        // Silently ignore when admin.html is not open
-      });
-    } catch {
-      // Non-critical
-    }
+      this.peer.on('error', () => {});
+    } catch {}
 
     window.addEventListener('beforeunload', () => {
       try {
